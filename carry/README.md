@@ -89,6 +89,31 @@ The piggyback is set by a few numbers near the top of the boat section of
 - `BOY_FEET` is where his legs wrap round the waist.
 - `PENDANT_REST` is the pendant's resting tilt against the soldier's back.
 
+**Walking:** every walk comes from `anim/walk.py`. It builds each step from the
+classic key poses (contact, down, passing, up). Each planted foot is pinned to
+the ground where it landed, so nothing slides. The soldier's pace is set at the
+top of `anim/scenes.py`:
+
+- `SOLDIER_STEP` is the step length.
+- `SOLDIER_CYCLE` is the seconds per two steps (1.15 now).
+
+`walk_cycle(...)` takes these settings:
+
+- `bob`: how much the body rises and falls.
+- `sink`: how low the hips ride.
+- `arm`: arm swing in degrees.
+- `lean`: forward lean.
+- `skirt` and `sword`: secondary swing.
+- `variation`: how different each step is (0 makes it loop perfectly).
+
+`walk_warp` adds the small pause of weight on each landing; its `pause` value
+sets how strong that is. The hooded figures use `hood_glide`. To see a walk on
+its own, render a single shot with `python render.py preview --shots 02`.
+
+**Drilling soldiers:** `drill_man` in `anim/scenes.py` gives each man his own
+timing offset (0.05–0.2 s, early or late) and slightly different spear, arm
+and head angles.
+
 **Shot sizes in the boat:** `WIDE`, `MEDIUM` and `CLOSE` (also near the top of
 the boat section) set the three framings. Every boat shot uses one of them, so
 changing one number resizes all the shots of that size together.

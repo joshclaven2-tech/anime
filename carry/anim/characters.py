@@ -175,7 +175,19 @@ def make_soldier(hero=True):
     r.layer("leg_n_u", body_layer(thigh))
     r.layer("leg_n_l", body_layer(shin))
     r.layer("foot_n", body_layer(sabaton))
-    r.layer("pelvis", body_layer(skirt_full))
+    def skirt_fn(c, pose, st, w):
+        a = pose.get("skirt", 0.0)            # secondary swing, hinged at the belt
+        if a:
+            c.save()
+            c.translate(0, -4)
+            c.rotate(a)
+            c.translate(0, 4)
+            st.draw(c, skirt_full)
+            c.restore()
+        else:
+            st.draw(c, skirt_full)
+    skirt_fn.__name__ = "skirt"
+    r.layer("pelvis", skirt_fn)
     r.layer("pelvis", sword_fn)
     r.layer("head", head_fn)
     r.layer("arm_n_u", body_layer(union(upper_arm, elbow)), "near")
@@ -319,8 +331,22 @@ def make_hooded():
         fn.__name__ = "shape"
         return fn
 
+    toe = poly([(-6, -10), (16, -10), (30, -4), (32, 2), (-6, 2)], smooth=0.4)
+
+    def toes_fn(c, pose, st, w):
+        # the toe of the leading foot just shows past the hem when walking
+        for key, x0 in (("toe_f", 20.0), ("toe_n", 30.0)):
+            v = pose.get(key, 0.0)
+            if v > 0.01:
+                c.save()
+                c.translate(x0 + 18 * v, 0)
+                st.draw(c, toe)
+                c.restore()
+    toes_fn.__name__ = "toes"
+
     r.layer("arm_f_u", L(sleeve_u), "far")
     r.layer("arm_f_l", L(sleeve_l), "far")
+    r.layer("body", toes_fn)
     r.layer("body", body_fn)
     r.layer("hood", L(hood))
     r.layer("arm_n_u", L(sleeve_u), "near")

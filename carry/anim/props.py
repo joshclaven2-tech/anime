@@ -128,14 +128,15 @@ def project(pt, cam):
     return cam["cx"] + x * k, cam["cy"] - yr * k
 
 
-def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pendant=True, pendant_alpha=1.0):
+def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pendant=True, pendant_alpha=1.0,
+                     tilt=58.0):
     """3/4 view of the box with the pendant on velvet. lid_closed: 0 open .. 1 shut.
 
     (cx, cy) = centre of the box's top-front edge; size = box width in pixels (roughly).
     light = 0..1 window light catching the wood edges.
     """
     W, D, H, T = 110.0, 72.0, 78.0, 8.0     # half width, half depth, height, wall thickness
-    cam = {"cx": cx, "cy": cy, "tilt": 58, "f": 900.0 * size / (2 * W), "dist": 900.0}
+    cam = {"cx": cx, "cy": cy, "tilt": tilt, "f": 900.0 * size / (2 * W), "dist": 900.0}
     k = size / (2 * W)
     P = lambda x, y, z: project((x, y - H, z), cam)
 
@@ -212,6 +213,19 @@ def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pend
     if lid_over_opening:
         draw_lid()
     c.drawPath(poly([P(-W, H, -D), P(W, H, -D), P(W, 0, -D)], close=False), edge)
+
+
+def draw_box_room(c, x, y, width, lid_open=0.0, light=0.15):
+    """The same box as the close-up, small, standing on a table in the room shots.
+    (x, y) = middle of the box's bottom-front edge on the table top. Seen from a lower angle
+    than the close-up; the lid is hinged at the BACK and rises behind the box when open,
+    opening toward the soldier and the camera."""
+    W, D, H = 110.0, 72.0, 78.0
+    tilt = 20.0
+    cam = {"cx": 0.0, "cy": 0.0, "tilt": tilt, "f": 900.0 * width / (2 * W), "dist": 900.0}
+    bx, by = project((0.0, -H, -D), cam)           # bottom-front edge, relative to (cx, cy)
+    draw_box_closeup(c, x - bx, y - by, width, lid_closed=1.0 - lid_open, glint=0.0, light=light,
+                     pendant=False, tilt=tilt)
 
 
 def box_closeup_tag_point(cx, cy, size):

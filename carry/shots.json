@@ -163,8 +163,7 @@
         }
       },
       "transition_in": {
-        "type": "crossfade",
-        "duration": 1.5
+        "type": "cut"
       },
       "notes": "Soldier walks past saluting men.",
       "scene": "shot02"
@@ -695,7 +694,11 @@
     "enabled": true,
     "font": "fonts/EBGaramond.ttf",
     "size_px": 46,
-    "color": [255, 255, 255],
+    "color": [
+      255,
+      255,
+      255
+    ],
     "shadow_alpha": 0.75,
     "shadow_blur_px": 6,
     "y": 0.83,

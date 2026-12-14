@@ -22,10 +22,11 @@ import skia
 
 from .backgrounds import (DAWN, FOG, INTERIOR, Cam, courtyard_ground, courtyard_walls, dawn_sky, far_shapes,
                           fog_bands, fog_sky, keep_far, layer, quarters_room, water_ripples)
+from .walk import walk_cycle, walk_warp, hood_glide
 from .characters import make_boy, make_hooded, make_soldier
 from .core import (INK, INK_FAR, Style, Track, blurred, circle, clamp, ease, fill, hexc, lerp, linear_gradient,
                    mix, poly, radial_gradient, ramp, rrect, stroke, union)
-from .props import (CORD, box_closeup_tag_point, draw_boat, draw_box_closeup, draw_box_side, draw_oar,
+from .props import (CORD, box_closeup_tag_point, draw_boat, draw_box_closeup, draw_box_room, draw_box_side, draw_oar,
                     draw_pendant, draw_tag)
 
 SOL = make_soldier(True)
@@ -78,6 +79,12 @@ def stand_b(**kw):
          "foot_n_world": 0, "foot_f_world": 0}
     p.update(kw)
     return p
+
+
+# the soldier's walk: slow, heavy, about 1.15 s per full cycle (two steps)
+SOLDIER_STEP = 96.0                                  # step length (character units)
+SOLDIER_CYCLE = 1.15                                 # seconds per full cycle
+SOLDIER_SPEED = 2 * SOLDIER_STEP / SOLDIER_CYCLE     # = 167 units / s
 
 
 def walk_pose(dist, stride, H, ank, lift=14, arm=13, lean=3, bob=3.0, base=None, w=1.0):
@@ -144,6 +151,28 @@ def drill(tc):
     return DRILL.at(tc % 3.4)
 
 
+def rnd(i, salt=0):
+    """Repeatable random number 0..1 for man number i."""
+    v = math.sin(i * 91.345 + salt * 47.853 + 3.1) * 43758.5453
+    return v - math.floor(v)
+
+
+def drill_man(tc, i):
+    """One man's drill: each is a little early or late (0.05-0.2 s) and holds his spear and arms
+    slightly differently, so the squad reads as real men, not copies."""
+    off = 0.05 + 0.15 * rnd(i, 1)
+    if rnd(i, 2) < 0.5:
+        off = -off
+    p = DRILL.at((tc + off) % 3.4)
+    p["spear_world"] = p.get("spear_world", 0) + (rnd(i, 3) - 0.5) * 9
+    ax, ay = p["ik_arm_n"]
+    p["ik_arm_n"] = (ax + (rnd(i, 4) - 0.5) * 14, ay + (rnd(i, 5) - 0.5) * 12)
+    p["arm_f_u"] = p.get("arm_f_u", 0) + (rnd(i, 6) - 0.5) * 8
+    p["torso"] = p.get("torso", 0) + (rnd(i, 7) - 0.5) * 3
+    p["head"] = p.get("head", 0) + (rnd(i, 8) - 0.5) * 5
+    return p
+
+
 def soldier_chest_pendant(c, world, x, y, scale, facing, t, glint_scale=1.0):
     """His own pendant resting on his breastplate (shots 01-03)."""
     px, py = SOL.point(world, "torso", (16, -128), facing, x, y, scale)
@@ -169,11 +198,13 @@ def shot01(ctx):
     for row, (y, sc, n, x0) in enumerate([(790, 0.46, 9, 170), (845, 0.54, 8, 250)]):
         for i in range(n):
             x = x0 + i * 170
-            BGS.draw(c, drill(lt + 0.05 * i + 0.2 * row), ST_DAWN_BG, x=x, y=y, scale=sc)
+            BGS.draw(c, drill_man(lt, row * 20 + i), ST_DAWN_BG, x=x, y=y, scale=sc)
     # he enters from the left and walks slowly across the foreground
-    d, spd = trapezoid(lt, 0.6, 9.0, 900 / 0.95, acc=0.9)
+    L = SOLDIER_STEP
+    d, spd = trapezoid(lt, 0.6, 9.0, SOLDIER_SPEED * 7.5, acc=0.9)
+    d = walk_warp(d, L)
     x = -170 + d * 0.95
-    pose = walk_pose(d, 78, HS, 12, base=stand_s(), w=spd)
+    pose = walk_cycle(d, L, HS, base=stand_s(), w=spd)
     w = SOL.draw(c, pose, ST_DAWN, x=x, y=1005, scale=0.95)
     soldier_chest_pendant(c, w, x, 1005, 0.95, 1, ctx.t)
     c.restore()
@@ -189,7 +220,10 @@ def shot02(ctx):
     c.save()
     cam.apply(c)
     sc_h = 1.05
-    d, spd = trapezoid(lt, -1.0, 9.0, 1250 / sc_h, acc=0.8)
+    L = SOLDIER_STEP
+    D = SOLDIER_SPEED * 9.2
+    d, spd = trapezoid(lt, -1.0, 9.0, D, acc=0.8)
+    d = walk_warp(d, L)
     hx = 40 + d * sc_h
     for i in range(7):
         sx = 420 + i * 235
@@ -198,15 +232,16 @@ def shot02(ctx):
         # (we find the moment by looking at where he will be)
         for k in range(0, 160):
             tt = -1.0 + k * 0.06
-            if 40 + trapezoid(tt, -1.0, 9.0, 1250 / sc_h, acc=0.8)[0] * sc_h > sx - 360:
+            if 40 + trapezoid(tt, -1.0, 9.0, D, acc=0.8)[0] * sc_h > sx - 360:
                 trig = tt
                 break
         trig = 99 if trig is None else trig
-        p = drill(lt + 0.06 * i)
+        p = drill_man(lt, 100 + i)
+        trig += 0.25 * rnd(i, 9)                     # each man reacts a beat differently
         p = blend(p, ATTENTION, ramp(lt, trig, trig + 0.7))
-        p = blend(p, SALUTE, ramp(lt, trig + 0.8, trig + 1.6))
+        p = blend(p, dict(SALUTE, head=SALUTE["head"] + (rnd(i, 10) - 0.5) * 4), ramp(lt, trig + 0.8, trig + 1.6))
         BGS.draw(c, p, ST_DAWN_BG, x=sx, y=900, scale=0.8, facing=-1)
-    pose = walk_pose(d, 80, HS, 12, base=stand_s(), w=max(spd, 0.0))
+    pose = walk_cycle(d, L, HS, base=stand_s(), w=max(spd, 0.0))
     w = SOL.draw(c, pose, ST_DAWN, x=hx, y=1012, scale=sc_h)
     soldier_chest_pendant(c, w, hx, 1012, sc_h, 1, ctx.t)
     c.restore()
@@ -224,7 +259,7 @@ def room_furniture(c, box_lid=1.0, table_x=1010, cot=True):
     tx = table_x
     c.drawPath(union(rrect(tx, 756, tx + 300, 776, 3), rrect(tx + 16, 770, tx + 34, 1000, 3),
                      rrect(tx + 266, 770, tx + 284, 1000, 3)), fill(col))
-    draw_box_side(c, tx + 160, 756, 0.9, col, lid_open=box_lid)
+    draw_box_room(c, tx + 160, 758, 104, lid_open=box_lid)
     return tx + 160, 756
 
 
@@ -383,8 +418,9 @@ def shot06(ctx):
     if turn > 0.5:
         flip_h = 1
     d, spd = trapezoid(lt, 4.6, 8.0, 420 / sc, acc=0.9)
+    d = walk_warp(d, 84.0)
     base = stand_s(head=lerp(14, 0, ramp(lt, 1.2, 1.9)), arm_n_u=-6, arm_n_l=-16)
-    pose = walk_pose(d, 70, HS, 12, base=base, w=spd)
+    pose = walk_cycle(d, 84.0, HS, base=base, w=spd)
     pose["flip_head"] = flip_h
     SOL.draw(c, pose, ST_ROOM, x=x0 - d * sc, y=y0, scale=sc, facing=facing if abs(facing) > 1e-3 else 1)
     c.restore()
@@ -405,17 +441,18 @@ def shot07(ctx):
     courtyard_bg(c, cam, gate_x=330)
     c.save()
     cam.apply(c)
-    v = 64.0
+    v = 120.0
     for i in range(8):
         sx = 260 + i * 200
         BGS.draw(c, dict(ATTENTION, head=4 + 3 * math.sin(i)), ST_DAWN_BG, x=sx, y=850, scale=0.6, facing=-1)
     sc = 0.9
     dist = (lt + 2.0) * v
     for i, x0 in enumerate((1250, 1430, 1610)):
-        HOOD.draw(c, hood_walk(dist / sc, i * 1.7), ST_DAWN, x=x0 - dist, y=1000, scale=sc, facing=-1)
-    pose = walk_pose(dist / sc, 58, HS, 12, lift=11, arm=9, lean=4)
-    pose["head"] = 6
-    SOL.draw(c, pose, ST_DAWN, x=1930 - dist, y=1004, scale=sc, facing=-1)
+        HOOD.draw(c, hood_glide(dist / sc, 92.0, i * 0.37), ST_DAWN, x=x0 - dist, y=1000, scale=sc, facing=-1)
+    dw = walk_warp(dist / sc, 80.0) * sc
+    pose = walk_cycle(dw / sc, 80.0, HS, arm=9, lean=5)
+    pose["head"] = 7          # head down, being led away
+    SOL.draw(c, pose, ST_DAWN, x=1930 - dw, y=1004, scale=sc, facing=-1)
     c.restore()
 
 
@@ -687,7 +724,8 @@ def shot12(ctx):
         crouch = stand_b(root=(0, -HB + 18, 0), torso=-8, ik_arm_n=(22, -96), ik_arm_f=(14, -98), head=-4)
         p = blend(BOY_SIT, crouch, ramp(lt, 0.0, 0.9))
         if lt > 0.9:
-            p = walk_pose(d, 26, HB - 12, 6, lift=7, arm=6, lean=-6, base=crouch, w=spd)
+            p = walk_cycle(d, 26, HB - 12, rig="boy", lift=7, bob=2.0, sink=1.0, arm=6, lean=-6,
+                           skirt=0, sword=0, base=crouch, w=spd)
             p.update({"ik_arm_n": (22, -96), "ik_arm_f": (14, -98)})
         # tug the sleeve (his near forearm), twice
         sleeve = SOL.point(ws, "arm_n_l", (0, 40), 1, sx, sy, CS)
@@ -807,7 +845,8 @@ def shot15(ctx):
         d, spd = trapezoid(lt, 0.0, 1.0, 40 / CS, acc=0.4)
         ox = BOY_BEHIND[0] + d * CS
         base = stand_b(ik_arm_n=(10, -96), ik_arm_f=(2, -98))
-        p = walk_pose(d, 22, HB, 6, lift=6, base=base, w=spd)
+        p = walk_cycle(d, 22, HB, rig="boy", lift=6, bob=2.0, sink=1.5, arm=8, lean=2,
+                       skirt=0, sword=0, base=base, w=spd)
         reach = ramp(lt, 0.6, 1.2)
         p["ik_arm_n"] = lerp(p.get("ik_arm_n", base["ik_arm_n"]), (shoulder[0] - d, shoulder[1]), reach)
         p["ik_arm_f"] = lerp(p.get("ik_arm_f", base["ik_arm_f"]), (shoulder[0] - d - 6, shoulder[1] - 4), reach)
