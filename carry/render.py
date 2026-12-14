@@ -12,6 +12,7 @@ Usage:
     python render.py preview --shots 08-12   # only some shots
     python render.py still 21:2.0            # one PNG frame (shot 21, 2.0s in)
     python render.py status                  # asset report + timeline, no render
+    python render.py sheet                   # character / prop sheet + style frames (PNG)
 
 Missing images become placeholder cards; missing audio becomes silence.
 Nothing in this script should fail just because an asset is missing.
@@ -1026,7 +1027,7 @@ def render_video(cfg, mode, out_path, t0, t1, workers, opts, audio_path=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Render the Carry motion comic.")
-    ap.add_argument("mode", choices=["preview", "final", "still", "status"])
+    ap.add_argument("mode", choices=["preview", "final", "still", "status", "sheet"])
     ap.add_argument("at", nargs="?", help="for 'still': SHOT:SECONDS (e.g. 21:2.0) or global seconds")
     ap.add_argument("--config", default=os.path.join(ROOT, "shots.json"))
     ap.add_argument("--shots", help="render only these shots, e.g. 08-12 or 03,05")
@@ -1045,6 +1046,13 @@ def main():
         sys.exit("ffmpeg not found. Install it (e.g. apt install ffmpeg / brew install ffmpeg).")
 
     cfg = load_config(args.config)
+    if args.mode == "sheet":
+        from anim.sheet import render_sheet, render_style_frames
+        rd = os.path.join(ROOT, cfg.get("paths", {}).get("renders", "renders"))
+        os.makedirs(rd, exist_ok=True)
+        log("wrote " + render_sheet(os.path.join(rd, "character_sheet.png")))
+        log("wrote " + render_style_frames(os.path.join(rd, "style_frames.png")))
+        return
     shots, total = build_timeline(cfg)
     report, placeholders = asset_report(cfg, shots, total)
     renders = os.path.join(ROOT, cfg.get("paths", {}).get("renders", "renders"))
