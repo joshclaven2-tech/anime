@@ -377,6 +377,9 @@ class Rig:
         return a if facing > 0 else -a
 
 
+FLAT = True     # every character one solid flat colour
+
+
 class Style:
     """Fill colours for a silhouette. far = limbs on the far side (a touch lighter for depth)."""
 
@@ -398,14 +401,15 @@ class Style:
         return s
 
     def draw(self, c, path):
-        """Fill a silhouette shape (with the rim contour first, for near-side parts)."""
-        if self.depth == "near" and self.rim is not None:
+        """Fill a silhouette shape. Characters are one flat colour: no outlines, no lighter far limbs,
+        so joints are invisible. (Set FLAT = False to bring back the old rim contours / far tint.)"""
+        if not FLAT and self.depth == "near" and self.rim is not None:
             c.drawPath(path, stroke(self.rim, self.rim_w))
         c.drawPath(path, self.paint)
 
     @property
     def color(self):
-        return self.far if self.depth == "far" else self.near
+        return self.far if (self.depth == "far" and not FLAT) else self.near
 
     @property
     def paint(self):

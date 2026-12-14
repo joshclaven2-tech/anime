@@ -296,7 +296,6 @@ def gauntlet(c, fx, fy, scale, rgb, angle=8):
               rrect(-30, -100, 30, -18, 20),           # back of hand
               rrect(-6, -30, 14, 6, 9),                # pinching fingers
               poly([(-30, -70), (-44, -40), (-20, -14), (-8, -30)], smooth=0.3))    # thumb
-    c.drawPath(p, stroke(mix(INK, DAWN["horizon"], 0.25), 4))
     c.drawPath(p, fill(rgb))
     c.restore()
 
@@ -442,6 +441,11 @@ ROWER_AT = (-350.0, -40.0)   # rower standing on the stern deck
 BOY_BOW = (300.0, -2.0)      # boy sitting at the bow
 HORIZON = 560.0
 
+# The boat sequence uses only three shot sizes, so the people never change size between cuts.
+# (boat scale; the shot camera stays at zoom 1.0 in these shots)
+WIDE, MEDIUM, CLOSE = 0.62, 1.9, 3.0
+MED_Y = 990.0          # boat waterline on screen in medium shots
+
 SIT = {"root": (0, -54, 0), "torso": 6, "head": 2, "ik_leg_n": (86, -12), "ik_leg_f": (74, -12),
        "foot_n_world": 0, "foot_f_world": 0, "sword": 48, "ik_arm_n": (64, -118), "ik_arm_f": (54, -120),
        "hand_n_world": -40}
@@ -451,9 +455,13 @@ KNEEL = {"root": (14, -104, 0), "torso": 6, "head": 0, "ik_leg_n": (80, -12), "f
 BOY_SIT = {"root": (0, -44, 0), "torso": -6, "head": 10, "ik_leg_n": (44, -6), "ik_leg_f": (38, -6),
            "foot_n_world": 0, "foot_f_world": 0, "ik_arm_n": (40, -70), "ik_arm_f": (34, -72)}
 
-# where the boy rides on his back, in the soldier's torso space
-BOY_ON_BACK = (-60.0, -84.0)
-
+# --- piggyback geometry, all in the SOLDIER'S TORSO space (x forward/right, y up = negative) ---
+# The boy rides BEHIND him (screen left): hips against his lower back, upper body tipped back a
+# little so a sliver of fog shows between them, head beside (behind) the soldier's head.
+BOY_ON_BACK = (-52.0, -30.0)                  # boy's hip point
+BOY_LEAN = -16.0                              # boy's tilt relative to the soldier's torso (- = back)
+BOY_HANDS = ((14.0, -126.0), (6.0, -130.0))   # near / far hand: over the shoulders, on the collarbone
+BOY_FEET = ((46.0, 8.0), (40.0, 12.0))         # legs wrapped forward around his waist
 
 def rock_at(ctx, scale=1.0, extra=0.0):
     b = ctx.shot.get("bob", True)
@@ -489,7 +497,7 @@ def sol_xy(origin=SOLDIER_AT):
     return origin[0], origin[1]
 
 
-def boy_on_back(ws, sx, sy, facing=1, lean=12.0, offset=BOY_ON_BACK, **kw):
+def boy_on_back(ws, sx, sy, facing=1, lean=BOY_LEAN, offset=BOY_ON_BACK, **kw):
     """Place the boy on the soldier's back. Returns (boy origin x, y, boy pose base)."""
     ox, oy = SOL.point(ws, "torso", offset, facing, sx, sy, CS)
     a = ws["torso"].a + lean
@@ -498,11 +506,12 @@ def boy_on_back(ws, sx, sy, facing=1, lean=12.0, offset=BOY_ON_BACK, **kw):
     return ox, oy, pose
 
 
-def piggyback(c, ps, st, t, sx=None, sy=None, boy_kw=None, glint=None, pendant=None, soldier_head=None,
-              boy_hands=((16, -150), (10, -146)), carry=True, sway=0.0):
-    """Soldier (pose ps, char space) with the boy riding on his back. Handles the 3-pass solve:
-    soldier body -> boy placement -> soldier hands under the boy's knees.
-    Returns (soldier world, boy world, boy origin)."""
+def piggyback(c, ps, st, t, sx=None, sy=None, boy_kw=None, boy_hands=BOY_HANDS, boy_feet=BOY_FEET,
+              carry=True, **_):
+    """Soldier (pose ps, char space) with the boy riding on his back. 3-pass solve:
+    soldier body -> boy placed on his back (hands over the shoulders, legs round the waist)
+    -> soldier's hands hooked under the boy's knees.
+    Returns (soldier world, boy world, boy origin, boy pose)."""
     sx, sy = (sx, sy) if sx is not None else SOLDIER_AT
     ps = dict(ps)
     ws = SOL.solve(ps)
@@ -511,33 +520,33 @@ def piggyback(c, ps, st, t, sx=None, sy=None, boy_kw=None, glint=None, pendant=N
     for k, v in bkw.items():
         if k not in ("lean", "offset"):
             bp[k] = v
-    # boy hands: points on the soldier's chest (soldier torso space) -> boy char space
     for side, hp in zip(("n", "f"), boy_hands):
         if "ik_arm_" + side not in bp:
             bp["ik_arm_" + side] = to_char(SOL.point(ws, "torso", hp, 1, sx, sy, CS), ox, oy, CS)
-    # boy legs wrap forward around his waist
-    for side, lp in (("n", (26, -14)), ("f", (20, -8))):
+    for side, fp in zip(("n", "f"), boy_feet):
         if "ik_leg_" + side not in bp:
-            bp["ik_leg_" + side] = to_char(SOL.point(ws, "torso", lp, 1, sx, sy, CS), ox, oy, CS)
-    bp.setdefault("foot_n_world", ws["torso"].a + 60)
-    bp.setdefault("foot_f_world", ws["torso"].a + 60)
+            bp["ik_leg_" + side] = to_char(SOL.point(ws, "torso", fp, 1, sx, sy, CS), ox, oy, CS)
+    bp.setdefault("foot_n_world", ws["torso"].a - 10)
+    bp.setdefault("foot_f_world", ws["torso"].a - 10)
+    bp.setdefault("hand_n_world", ws["torso"].a + 160)
+    bp.setdefault("hand_f_world", ws["torso"].a + 160)
     wb = BOY.solve(bp)
     if carry:
         # his hands hook under the boy's knees
         for side in ("n", "f"):
             key = "ik_arm_" + side
             if key not in ps or ps.get("carry_" + side, True) is True:
-                kp = BOY.point(wb, "leg_" + side + "_l", (0, 6), 1, ox, oy, CS)
-                ps[key] = to_char((kp[0] - 6, kp[1] + 10), sx, sy, CS)
-                ps["hand_" + side + "_world"] = -40
+                kp = BOY.point(wb, "leg_" + side + "_l", (0, 8), 1, ox, oy, CS)
+                ps[key] = to_char((kp[0] - 4, kp[1] + 12), sx, sy, CS)
+                ps["hand_" + side + "_world"] = -60
         ws = SOL.solve(ps)
-    near = {"arm_n_u", "arm_n_l", "hand_n", "leg_n_u", "leg_n_l", "foot_n"}
-    BOY.draw(c, bp, st, x=ox, y=oy, scale=CS, world=wb, hide=near)
-    SOL.draw(c, ps, st, x=sx, y=sy, scale=CS, world=ws, hide={"arm_n_u", "arm_n_l", "hand_n"})
-    BOY.draw(c, bp, st, x=ox, y=oy, scale=CS, world=wb, only=near)
-    SOL.draw(c, ps, st, x=sx, y=sy, scale=CS, world=ws, only={"arm_n_u", "arm_n_l", "hand_n"})
+    s_arm = {"arm_n_u", "arm_n_l", "hand_n"}
+    b_near = {"arm_n_u", "arm_n_l", "hand_n", "leg_n_u", "leg_n_l", "foot_n"}
+    BOY.draw(c, bp, st, x=ox, y=oy, scale=CS, world=wb, hide=b_near)
+    SOL.draw(c, ps, st, x=sx, y=sy, scale=CS, world=ws, hide=s_arm)
+    BOY.draw(c, bp, st, x=ox, y=oy, scale=CS, world=wb, only=b_near)
+    SOL.draw(c, ps, st, x=sx, y=sy, scale=CS, world=ws, only=s_arm)
     return ws, wb, (ox, oy), bp
-
 
 def boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=True, rock_scale=1.0, rock_extra=0.0,
                fg_fog=0.35, far=True, fog_front=None):
@@ -601,15 +610,15 @@ def shot08(ctx):
         SOL.draw(c, sit_breath(ctx.t), st, x=SOLDIER_AT[0], y=SOLDIER_AT[1], scale=CS)
         BOY.draw(c, boy_sitting(ctx.t), st, x=BOY_BOW[0], y=BOY_BOW[1], scale=CS, facing=-1)
 
-    boat_scene(ctx, lerp(720, 1020, lt / 10.0), 770, 0.62, actors, haze=0.14)
+    boat_scene(ctx, lerp(720, 1020, lt / 10.0), 770, WIDE, actors, haze=0.14)
 
 
 # --- 09 over his shoulder: slow reveal of the boy at the far end ----------------
 
 def shot09(ctx):
     lt = ctx.lt
-    S = 2.3
-    bx, by = 380, 1150
+    S = MEDIUM
+    bx, by = 380, MED_Y
 
     def actors(c, st):
         BOY.draw(c, boy_sitting(ctx.t, head=lerp(16, -4, ramp(lt, 3.4, 4.6))), st_fog(0.28),
@@ -629,8 +638,8 @@ def shot09(ctx):
 
 def shot10(ctx):
     lt = ctx.lt
-    S = 1.9
-    bx, by = 1330, 1000
+    S = MEDIUM
+    bx, by = 1330, MED_Y
 
     def actors(c, st):
         draw_rower(c, ctx.t, st)
@@ -645,8 +654,8 @@ def shot10(ctx):
 
 def shot11(ctx):
     lt = ctx.lt
-    S = 2.0
-    bx, by = 700, 960
+    S = MEDIUM
+    bx, by = 700, MED_Y
 
     def actors(c, st):
         flip = lerp(1, -1, ramp(lt, 1.3, 1.9))
@@ -662,8 +671,8 @@ def shot11(ctx):
 
 def shot12(ctx):
     lt = ctx.lt
-    S = 2.0
-    bx, by = 700, 960
+    S = MEDIUM
+    bx, by = 700, MED_Y
 
     def actors(c, st):
         sp = sit_breath(ctx.t, flip_head=-1 if lt < 2.7 else 1,
@@ -711,8 +720,8 @@ KNEEL_TRACK = Track([
 
 def shot13(ctx):
     lt = ctx.lt
-    S = 1.75
-    bx, by = 900, 960
+    S = MEDIUM
+    bx, by = 900, MED_Y
 
     def actors(c, st):
         bp = stand_b(head=-10 + 6 * ramp(lt, 1.5, 3.0), ik_arm_n=(6, -96), ik_arm_f=(-2, -98))
@@ -726,8 +735,8 @@ def shot13(ctx):
 
 def shot14(ctx):
     lt = ctx.lt
-    S = 2.6
-    bx, by = 900, 1090
+    S = CLOSE
+    bx, by = 860, 1100
 
     def actors(c, st):
         sx, sy = SOLDIER_AT
@@ -779,8 +788,8 @@ BOY_BEHIND = (-205.0, 2.0)     # boy's floor point when standing behind the knee
 
 def shot15(ctx):
     lt = ctx.lt
-    S = 1.75
-    bx, by = 1010, 960
+    S = MEDIUM
+    bx, by = 1000, MED_Y
     slip_t = 2.5
     extra = 0.0
     if lt > slip_t:
@@ -826,8 +835,8 @@ def shot15(ctx):
 
 def shot16(ctx):
     lt = ctx.lt
-    S = 2.1
-    bx, by = 1000, 1000
+    S = MEDIUM
+    bx, by = 1000, MED_Y
 
     def actors(c, st):
         sx, sy = SOLDIER_AT
@@ -877,8 +886,8 @@ def held_arms_pose(lt):
 
 def shot17(ctx):
     lt = ctx.lt
-    S = 2.1
-    bx, by = 1000, 1000
+    S = MEDIUM
+    bx, by = 1000, MED_Y
 
     def actors(c, st):
         sx, sy = SOLDIER_AT
@@ -915,26 +924,25 @@ def shot17(ctx):
 
 def shot18(ctx):
     lt = ctx.lt
-    S = 2.1
-    bx, by = 1000, 1000
+    S = MEDIUM
+    bx, by = 1000, MED_Y
     settle = ramp(lt, 2.4, 3.6)
 
     def actors(c, st):
         wob = (1 - settle) * 3.2 * math.sin(2 * math.pi * lt / 1.5)
         sp = dict(KNEEL, torso=10 - 4 * settle + wob, head=lerp(12, 2, settle), root=(14, -104, wob * 0.5))
-        # boy's hands: tight at the throat, then eased down onto the chest
-        tight = ((14, -128), (8, -132))
-        easy = ((36, -96), (30, -100))
-        hands = (lerp(tight[0], easy[0], settle), lerp(tight[1], easy[1], settle))
+        # the boy's arms: locked round his throat, then eased down onto the collarbone
+        tight = ((26.0, -150.0), (20.0, -154.0))
+        hands = (lerp(tight[0], BOY_HANDS[0], settle), lerp(tight[1], BOY_HANDS[1], settle))
         # his near hand comes up to the boy's forearm and guides it down, then back under the knee
         guide = ramp(lt, 1.4, 2.3) * (1 - ramp(lt, 3.5, 4.0))
         sp["carry_n"] = guide < 0.02
         if guide >= 0.02:
-            # hand comes up to the boy's forearm where it crosses his chest
-            under = (-24, -112)
-            sp["ik_arm_n"] = lerp(under, (lerp(70, 62, settle), lerp(-190, -172, settle)), guide)
-            sp["hand_n_world"] = lerp(-40, -150, guide)
-        piggyback(c, sp, st, lt, boy_kw={"head": lerp(26, 10, settle), "lean": 16 - 4 * settle},
+            under = (-10, -100)
+            sp["ik_arm_n"] = lerp(under, (lerp(52, 40, settle), lerp(-212, -196, settle)), guide)
+            sp["hand_n_world"] = lerp(-60, -170, guide)
+        piggyback(c, sp, st, lt, boy_kw={"head": lerp(18, 6, settle), "lean": lerp(-6, BOY_LEAN, settle),
+                                         "offset": (BOY_ON_BACK[0] + 6 * (1 - settle), BOY_ON_BACK[1] - 8 * (1 - settle))},
                   boy_hands=hands)
 
     boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=False, rock_scale=0.5, fg_fog=0.15, far=False)
@@ -960,14 +968,14 @@ RISE = Track([
 
 def shot19(ctx):
     lt = ctx.lt
-    S = 1.8
-    bx, by = 960, 1000
+    S = MEDIUM
+    bx, by = 1000, MED_Y
 
     def actors(c, st):
         sp = RISE.at(lt)
         sp["torso"] += 0.5 * math.sin(lt * 1.5)
         jostle = 4 * math.sin(lt * 3.0) * ramp(lt, 2.0, 2.4) * (1 - ramp(lt, 4.6, 5.4))
-        piggyback(c, sp, st, lt, boy_kw={"head": 8 + jostle, "lean": 10})
+        piggyback(c, sp, st, lt, boy_kw={"head": 6 + jostle})
 
     boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=False, rock_scale=0.5, fg_fog=0.15, far=False)
 
@@ -980,65 +988,78 @@ def stand_carry_pose(t):
     return p
 
 
-BOY_CHIN = {"lean": 4, "offset": (-50, -88)}
+def close_on_heads(sp, cx=960.0, cy=470.0):
+    """Boat placement (bx, by) for the CLOSE piggyback framing: centre between the two heads."""
+    ws = SOL.solve(sp)
+    hx, hy = SOL.point(ws, "torso", (-30, -150))
+    return cx - CLOSE * (SOLDIER_AT[0] + hx * CS), cy - CLOSE * (SOLDIER_AT[1] + hy * CS)
 
 
 def shot20(ctx):
     lt = ctx.lt
-    # frame the two heads: solve once to find where his head is, then place the boat so it sits there
     sp = stand_carry_pose(lt)
     sp["helmet"] = "off"
     sp["head"] = -4 + lerp(0, -5, ramp(lt, 7.4, 8.8))       # leans his head a little toward the boy
-    ws = SOL.solve(sp)
-    hx, hy = ws["head"].x, ws["head"].y
-    S = 3.3
-    lx, ly = SOLDIER_AT[0] + hx * CS, SOLDIER_AT[1] + hy * CS
-    bx, by = 1000 - S * lx, 560 - S * ly
+    S = CLOSE
+    bx, by = close_on_heads(dict(sp, torso=STAND_CARRY["torso"], head=-4))
     speak = ramp(lt, 2.0, 2.3) * (1 - ramp(lt, 6.6, 7.0))
 
     def actors(c, st):
-        nestle = lerp(4, 12, ramp(lt, 0.6, 2.0))
+        nestle = lerp(2, 8, ramp(lt, 0.6, 2.0))
         talk = 1.6 * math.sin(lt * 7.0) * math.sin(lt * 2.3) * speak
-        piggyback(c, sp, st, lt, boy_kw={"head": nestle + talk, **BOY_CHIN},
-                  boy_hands=((30, -112), (24, -116)))
+        piggyback(c, sp, st, lt, boy_kw={"head": nestle + talk})
 
     boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=False, rock_scale=0.15, fg_fog=0.1, far=False)
 
 
 # --- 21 the pendant slips out and swings against his back. He never sees it. ------------
 
+PENDANT_PIVOT = (16, -68)     # boy's collar (boy torso space)
+PENDANT_REST = -12.0          # rests tipped against the soldier's back (- = toward the soldier)
+
+
+def pendant_angle(pd, lt):
+    from_angle = pd.get("start_angle", -30)
+    rel = pd.get("release_at", 0.6)
+    tau = lt - rel
+    out = ramp(lt, 0.25, 0.6)
+    if tau < 0:
+        return PENDANT_REST + from_angle * out, tau
+    dec = pd.get("decay", 1.9)
+    ang = from_angle * math.exp(-tau / dec) * math.cos(2 * math.pi * tau / pd.get("period", 1.25))
+    ang += pd.get("settle_sway_deg", 2.2) * math.sin(2 * math.pi * tau / pd.get("settle_period", 3.2)) \
+        * (1 - math.exp(-tau / dec))
+    # it can't swing into his back: squash the swing on the soldier's side
+    if ang < 0:
+        ang *= 0.35
+    return PENDANT_REST + ang, tau
+
+
 def shot21(ctx):
     lt = ctx.lt
     pd = ctx.shot.get("pendant", {})
-    S = 2.3
-    bx, by = 900, 1060
+    sp0 = stand_carry_pose(0.0)
+    sp0["helmet"] = "off"
+    sp0["head"] = -4
+    S = CLOSE
+    bx, by = close_on_heads(dict(sp0, torso=STAND_CARRY["torso"]))
 
     def actors(c, st):
         sp = stand_carry_pose(lt)
         sp["helmet"] = "off"
         sp["head"] = -4
-        ws, wb, (ox, oy), bp = piggyback(c, sp, st, lt, boy_kw={"head": 12, **BOY_CHIN},
-                                         boy_hands=((30, -112), (24, -116)))
-        # pivot: the boy's collar, pressed against the soldier's back
-        px, py = BOY.point(wb, "torso", (12, -66), 1, ox, oy, CS)
+        ws, wb, (ox, oy), bp = piggyback(c, sp, st, lt, boy_kw={"head": 6})
         out = ramp(lt, 0.25, 0.6)
         if out <= 0:
             return
-        from_angle = pd.get("start_angle", -34)
-        rel = pd.get("release_at", 0.6)
-        tau = lt - rel
-        if tau < 0:
-            ang = from_angle * out
-        else:
-            ang = from_angle * math.exp(-tau / pd.get("decay", 1.9)) * math.cos(2 * math.pi * tau / pd.get("period", 1.25))
-            ang += pd.get("settle_sway_deg", 2.2) * math.sin(2 * math.pi * tau / pd.get("settle_period", 3.2)) \
-                * (1 - math.exp(-tau / pd.get("decay", 1.9)))
+        px, py = BOY.point(wb, "torso", PENDANT_PIVOT, 1, ox, oy, CS)
+        ang, tau = pendant_angle(pd, lt)
         speed = abs(math.sin(2 * math.pi * max(tau, 0) / pd.get("period", 1.25)))
         g = clamp(0.45 + 0.45 * speed * math.exp(-max(tau, 0) / 3.0) + 0.15 * math.sin(lt * 1.7), 0, 1)
         k = pd.get("scale", 1.25)
-        draw_pendant(c, px, py, ang, scale=CS * k, glint=g * out, cord_len=lerp(8, 34, out))
+        draw_pendant(c, px, py, ang, scale=CS * k, glint=g * out, cord_len=lerp(6, 26, out))
 
-    boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=False, rock_scale=0.25, fg_fog=0.12, far=False)
+    boat_scene(ctx, bx, by, S, actors, haze=0.0, reflection=False, rock_scale=0.15, fg_fog=0.1, far=False)
 
 
 # --- 22 into the mist -----------------------------------------------------------------------
@@ -1046,19 +1067,18 @@ def shot21(ctx):
 def shot22(ctx):
     lt = ctx.lt
     u = lt / 12.0
-    S = lerp(0.8, 0.42, ease(u, "sine"))
-    bx = lerp(820, 1260, u)
-    by = lerp(800, 690, ease(u, "sine"))
+    S = lerp(WIDE, 0.34, ease(u, "sine"))           # starts at the wide size, then recedes
+    bx = lerp(900, 1240, u)
+    by = lerp(770, 690, ease(u, "sine"))
 
     def actors(c, st):
         draw_rower(c, ctx.t, st)
         sp = stand_carry_pose(ctx.t)
         sp["helmet"] = "off"
-        ws, wb, (ox, oy), bp = piggyback(c, sp, st, lt, boy_kw={"head": 12, **BOY_CHIN},
-                                         boy_hands=((30, -112), (24, -116)))
-        px, py = BOY.point(wb, "torso", (12, -66), 1, ox, oy, CS)
-        draw_pendant(c, px, py, 2.0 * math.sin(lt * 2.0), scale=CS * 1.25,
-                     glint=0.7 * (1 - ramp(lt, 7.0, 10.5)), cord_len=34)
+        ws, wb, (ox, oy), bp = piggyback(c, sp, st, lt, boy_kw={"head": 6})
+        px, py = BOY.point(wb, "torso", PENDANT_PIVOT, 1, ox, oy, CS)
+        draw_pendant(c, px, py, PENDANT_REST + 2.0 * math.sin(lt * 2.0), scale=CS * 1.25,
+                     glint=0.7 * (1 - ramp(lt, 7.0, 10.5)), cord_len=26)
 
     boat_scene(ctx, bx, by, S, actors, haze=lerp(0.12, 0.7, ramp(lt, 2.0, 11.0)), reflection=True,
                rock_scale=0.8, fg_fog=0.3)

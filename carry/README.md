@@ -80,9 +80,35 @@ Useful named poses near the top of the boat section of `anim/scenes.py`:
 - `BOY_CHIN` is the close-up version, with the boy's chin on the shoulder.
 - `SOLDIER_AT`, `ROWER_AT` and `BOY_BOW` are where people stand in the boat.
 
+The piggyback is set by a few numbers near the top of the boat section of
+`anim/scenes.py`:
+
+- `BOY_ON_BACK` is where the boy's hips sit on the soldier's back.
+- `BOY_LEAN` is how far the boy tips back, which opens the gap between them.
+- `BOY_HANDS` is where his hands rest over the shoulders.
+- `BOY_FEET` is where his legs wrap round the waist.
+- `PENDANT_REST` is the pendant's resting tilt against the soldier's back.
+
+**Shot sizes in the boat:** `WIDE`, `MEDIUM` and `CLOSE` (also near the top of
+the boat section) set the three framings. Every boat shot uses one of them, so
+changing one number resizes all the shots of that size together.
+
+**Outlines:** characters are drawn as one flat colour. The old thin outlines
+can be brought back by setting `FLAT = False` in `anim/core.py`.
+
 After a change, check a single frame with `python render.py still 18:2.5` or a
 whole shot with `python render.py contact --shots 18 --per 6` before
 rendering video.
+
+## Subtitles
+
+Until the voice recordings exist, the boy's line is burned into the picture as
+a subtitle, in both preview and final. To turn it off, set `"enabled": false`
+under `"subtitles"` in `shots.json`, or use the `--no-subtitles` flag for one
+render. Font, size, colour, shadow, height (`y`, as a fraction of the frame
+height) and fade time are set there too. When to show it and for how long
+come from the voice entry: `"subtitle": {"duration": 5.0}` on `boy_line.wav`
+in `audio.voices`.
 
 ## Pendant (shot 21)
 

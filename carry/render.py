@@ -388,6 +388,8 @@ class Renderer:
         self._title_cache = {}
         self.burn_font = load_font(self.sans, max(14, int(22 * self.k)))
         self.sub_font = load_font(find_font(None, serif=False), max(16, int(30 * self.k)))
+        self.subs = self.build_subtitles(cfg)
+        self._sub_cache = {}
         self.fog_presets = cfg.get("fog_presets", {})
         self.bob_default = cfg.get("bob_default", {"y_px": 5, "x_px": 1.5, "rot_deg": 0.45, "period": 4.2})
         self._fog = None
@@ -688,6 +690,59 @@ class Renderer:
         m = mask * a
         return frame * (1 - m) + col * m
 
+    # ---- burned-in subtitles (final and preview) -----------------------
+    def build_subtitles(self, cfg):
+        sc = cfg.get("subtitles", {})
+        if not sc.get("enabled", False) or self.opts.get("no_subtitles"):
+            return []
+        out = []
+        for v in cfg.get("audio", {}).get("voices", []):
+            sub = v.get("subtitle")
+            if not sub:
+                continue
+            sub = sub if isinstance(sub, dict) else {}
+            s = shot_by_id(self.shots, str(v.get("shot", "")).zfill(2))
+            start = (s.start if s else 0.0) + float(v.get("at", 0))
+            text = sub.get("text", v.get("text", ""))
+            out.append({"start": start, "end": start + float(sub.get("duration", 4.0)), "text": text})
+        self.sub_style = sc
+        return out
+
+    def subtitle_layer(self, text):
+        if text in self._sub_cache:
+            return self._sub_cache[text]
+        sc = self.sub_style
+        fpath = find_font(sc.get("font"), self.dir_fonts, serif=True)
+        font = load_font(fpath, sc.get("size_px", 46) * self.k)
+        lines = textwrap.wrap(text, int(sc.get("wrap_chars", 46)))
+        lh = sc.get("size_px", 46) * self.k * 1.3
+        y0 = self.H * sc.get("y", 0.83) - lh * (len(lines) - 1) / 2
+        layer = Image.new("L", (self.W, self.H), 0)
+        dr = ImageDraw.Draw(layer)
+        for i, line in enumerate(lines):
+            dr.text((self.W / 2, y0 + i * lh), line, font=font, fill=255, anchor="mm")
+        from PIL import ImageFilter
+        off = max(1, int(round(2 * self.k)))
+        shadow = layer.filter(ImageFilter.GaussianBlur(sc.get("shadow_blur_px", 6) * self.k))
+        shadow = Image.fromarray(np.roll(np.asarray(shadow), (off, off), (0, 1)))
+        m_txt = np.asarray(layer, np.float32)[..., None] / 255.0
+        m_sh = np.clip(np.asarray(shadow, np.float32)[..., None] / 255.0 * 1.6, 0, 1) * sc.get("shadow_alpha", 0.75)
+        col = rgb01(sc.get("color", "#ffffff"))
+        self._sub_cache[text] = (m_txt, m_sh, col)
+        return self._sub_cache[text]
+
+    def draw_subtitles(self, frame, t):
+        for sb in self.subs:
+            if sb["start"] <= t < sb["end"]:
+                f = self.sub_style.get("fade", 0.6)
+                a = ramp(t, sb["start"], sb["start"] + f, "sine") * (1 - ramp(t, sb["end"] - f, sb["end"], "sine"))
+                if a <= 0:
+                    continue
+                m_txt, m_sh, col = self.subtitle_layer(sb["text"])
+                frame = frame * (1 - m_sh * a)
+                frame = frame * (1 - m_txt * a) + col * (m_txt * a)
+        return frame
+
     # ---- whole frame --------------------------------------------------
     def active_shots(self, t):
         return [s for s in self.shots if s.vis_start <= t < s.vis_end]
@@ -702,6 +757,8 @@ class Renderer:
             a = ramp(t, s.vis_start, s.vis_start + s.tr_dur, "sine")
             frame = frame * (1 - a) + self.render_shot(s, t) * a
         frame = self.post(frame, t)
+        if self.subs:
+            frame = self.draw_subtitles(frame, t)
         out = (np.clip(frame, 0, 1) * 255.0 + 0.5).astype(np.uint8)
         if self.burn_in:
             out = self.draw_burn_in(out, t)
@@ -734,6 +791,8 @@ class Renderer:
         for cue in self.opts.get("voice_cues", []):
             if cue["start"] <= t < cue["end"]:
                 label = cue["label"]
+                if any(sb["text"] in label for sb in self.subs):
+                    continue        # already shown as a real subtitle
                 lines = textwrap.wrap(label, 60)
                 y = self.H - int(40 * self.k) - len(lines) * int(36 * self.k)
                 for line in lines:
@@ -1091,6 +1150,7 @@ def main():
     ap.add_argument("--no-fog", action="store_true")
     ap.add_argument("--no-bob", action="store_true", help="disable bob (sway/shake still apply)")
     ap.add_argument("--no-grain", action="store_true")
+    ap.add_argument("--no-subtitles", action="store_true", help="skip burned-in subtitles")
     ap.add_argument("--no-pendant", action="store_true")
     ap.add_argument("--no-audio", action="store_true", help="render a silent track (faster)")
     args = ap.parse_args()
@@ -1120,7 +1180,7 @@ def main():
     if args.no_burn_in:
         for m in cfg["modes"].values():
             m["burn_in"] = False
-    opts = {"no_fog": args.no_fog, "no_bob": args.no_bob, "no_grain": args.no_grain,
+    opts = {"no_fog": args.no_fog, "no_bob": args.no_bob, "no_grain": args.no_grain, "no_subtitles": args.no_subtitles,
             "no_pendant": args.no_pendant}
     mixer = AudioMix(cfg, shots, total)
     mix = None if args.mode == "still" else (
