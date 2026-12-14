@@ -226,7 +226,7 @@ class Track:
                 continue
             for (t0, v0, _), (t1, v1, e1) in zip(ks, ks[1:]):
                 if t0 <= t <= t1:
-                    if isinstance(v0, (str, bool)) or v0 is None:
+                    if isinstance(v0, (str, bool)) or v0 is None or v1 is None:
                         out[ch] = v0 if t < t1 else v1
                     else:
                         out[ch] = lerp(v0, v1, ease((t - t0) / max(1e-9, t1 - t0), e1))
@@ -337,19 +337,31 @@ class Rig:
             world[name] = Xf(px, py, a)
         return world
 
-    def draw(self, canvas, pose, style, facing=1, x=0.0, y=0.0, scale=1.0, world=None):
+    def draw(self, canvas, pose, style, facing=1, x=0.0, y=0.0, scale=1.0, world=None, only=None, hide=None):
+        """Draw the rig. facing may be fractional (a turn: -1..1, squashes through the middle).
+        only / hide: sets of bone names to draw / skip (for weaving two characters together).
+        pose["flip_<bone>"] (-1..1) mirrors one bone's own shapes, e.g. flip_head for a glance back."""
         world = world or self.solve(pose)
         canvas.save()
         canvas.translate(x, y)
-        canvas.scale(scale * facing, scale)
-        hidden = set(pose.get("hide", ()))
+        f = facing
+        if abs(f) < 0.3:
+            f = 0.3 if f >= 0 else -0.3
+        canvas.scale(scale * f, scale)
+        hidden = set(pose.get("hide", ())) | set(hide or ())
         for bone, fn, depth in self.layers:
             if bone in hidden or fn.__name__ in hidden:
+                continue
+            if only is not None and bone not in only:
                 continue
             w = world[bone]
             canvas.save()
             canvas.translate(w.x, w.y)
             canvas.rotate(w.a)
+            fl = pose.get("flip_" + bone)
+            if fl is not None and fl != 1:
+                fl = fl if abs(fl) >= 0.3 else (0.3 if fl >= 0 else -0.3)
+                canvas.scale(fl, 1)
             fn(canvas, pose, style.for_depth(depth), w)
             canvas.restore()
         canvas.restore()

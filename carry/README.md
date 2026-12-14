@@ -1,71 +1,95 @@
-# Carry: motion-comic pipeline
+# Carry: silhouette animation pipeline
 
-Turns the stills in `images/` into the finished film: slow eased camera moves,
-drifting fog, boat bob, shake, the swinging pendant, transitions, title, grain,
-and music, voice and SFX mixed with ducking. Everything is driven by
-`shots.json`, so you shouldn't need to edit `render.py`.
+*Carry* is drawn entirely in code: near-black silhouette characters on 2D rigs,
+cold dawn barracks, pale fog on the water, and one coloured thing, the pendant.
+No images are used. `shots.json` holds the timing, cameras, fog, transitions and
+audio. `anim/scenes.py` holds what each character does in each shot.
 
 ## Requirements
 
-- Python 3.9+ with `numpy` and `Pillow` (`pip install numpy pillow`)
-- `ffmpeg` on your PATH (`brew install ffmpeg` / `apt install ffmpeg` / ffmpeg.org)
+- Python 3.9+ with `numpy`, `Pillow` and `skia-python` (`pip install numpy pillow skia-python`)
+- `ffmpeg` on your PATH
+- On Linux, skia also needs `apt install libegl1 libgl1`
 
 ## Render
 
 ```bash
-python render.py status                  # which assets exist, timeline, placeholder list
-python render.py preview                 # 1280x720, burn-in overlay  -> renders/carry_preview.mp4
-python render.py final                   # 1920x1080                  -> renders/carry_final.mp4
-python render.py preview --shots 08-12   # just some shots (also: --shots 14 or 03,05)
-python render.py still 21:2.0            # one full-res PNG, shot 21 at 2.0s (for lining things up)
+python render.py preview                 # 1280x720 with shot/timecode overlay -> renders/carry_preview.mp4
+python render.py final                   # 1920x1080                           -> renders/carry_final.mp4
+python render.py preview --shots 15-20   # just some shots (also: --shots 14 or 03,05)
+python render.py still 18:2.5            # one PNG: shot 18 at 2.5s
+python render.py contact --shots 15-20 --per 6   # grid of frames per shot -> renders/contact_15-20.png
+python render.py sheet                   # character sheet + style frames
 ```
 
-Useful flags: `--no-fog`, `--no-bob`, `--no-grain`, `--no-pendant`,
-`--no-audio`, `--no-burn-in`, `--workers N`, `--out file.mp4`,
-`--still-mode preview`.
+Useful flags: `--no-fog`, `--no-grain`, `--no-audio` (faster), `--no-burn-in`,
+`--workers N`, `--out file.mp4`.
 
-The output is H.264 (`-preset veryfast`, CRF 18 final / 26 preview), yuv420p bt709, 24fps, with 48kHz AAC
-audio. On 4 cores the preview takes about 1.5 min and the final about 5 min.
+The output is H.264 (`-preset veryfast`), 24fps, with AAC audio. On 4 cores the
+preview takes about 2 minutes and the final about 6. Missing audio files play
+as silence and never stop a render.
 
-The preview burn-in shows the shot id and name, time within the shot, timecode,
-`[PLACEHOLDER]` when the image is missing, and a yellow subtitle where each
-voice line plays. A missing voice line still shows its subtitle, so you can
-check the timing.
-
-`renders/asset_report.txt` is rewritten on every run and lists what's still a
-placeholder.
-
-## Folders
+## What lives where
 
 ```
-images/   stills, named as in shots.json (01_courtyard_wide.png ...)
-layers/   pendant_cutout.png (transparent PNG)
-audio/voice  summons.wav, boy_line.wav
-audio/music  score.wav
-audio/sfx    water.wav, oars.wav, door.wav, armour.wav (all optional)
-fonts/    EBGaramond.ttf (title font, SIL Open Font License)
-renders/  output (git-ignored)
+shots.json          shot list: durations, cameras, fog, transitions, audio cues
+anim/scenes.py      one function per shot (shot01 ... shot22): the acting
+anim/characters.py  the rigs: soldier, boy, hooded figures; drill/kneel poses
+anim/props.py       pendant, box, boat, oar
+anim/backgrounds.py skies, courtyard, room, fog, water, colour palettes
+anim/core.py        drawing helpers, the rig system, keyframe tracks
+render.py           timeline, fog/grain/vignette, transitions, audio mix, ffmpeg
+audio/              voice/, music/, sfx/ (all optional)
+renders/            output (git-ignored)
 ```
-
-**Missing assets never stop a render.** A missing image becomes a dark grey card
-with the shot number, name and description, plus a faint grid so you can see
-the camera move. A missing pendant layer gets a drawn stand-in, and missing
-audio plays as silence. The extension doesn't matter: if `shots.json` says
-`.png` but you drop in a `.jpg` with the same name, it's used.
-
-## Swapping images
-
-Put the file in `images/` with the name from `shots.json`, or change the
-`"file"` entry to match your file name, then re-render. Stills can be any size.
-They're scaled to fill the frame width (a ~1932px square still becomes
-1920x1920), and the extra height is room for tilts. There's no letterboxing.
 
 ## Changing timings
 
-Each shot's `"duration"` is in seconds. Shots are laid end to end, so changing
-one duration moves everything after it, including voice lines and SFX, because
-those are timed relative to their shot. Crossfades are centred on the cut
-(half before, half after), so they don't change the total length.
+**Shot length:** change the shot's `"duration"` in `shots.json`. Everything
+after it moves along, voice lines and sound effects included. Shot actions are
+timed in seconds from the start of the shot, so if you shorten a shot, its
+last moments get cut off. If you lengthen one, the final pose holds.
+
+**When something happens inside a shot:** open `anim/scenes.py` and find
+`def shotNN`. Timing appears in two forms:
+
+- `ramp(lt, 2.4, 3.6)` means "goes from 0 to 1 between 2.4s and 3.6s into the
+  shot". Change the two numbers to move or stretch that action. A wider gap is
+  slower and heavier.
+- `Track([(0.0, pose), (1.0, pose), ...])` is a list of keyframes, each a time
+  in seconds and a pose. Change the times to retime. For example, `RISE` is the
+  soldier standing up in shot 19.
+
+**Camera:** each shot's `"camera"` in `shots.json` has `from`/`to` with
+`zoom` (1.0 = whole stage, 1.3 = 30% closer) and `x`/`y` (centre of view as
+fractions of the frame, 0.5/0.5 = middle).
+
+## Changing poses
+
+A pose is a set of joint angles in degrees: `torso`, `head`, `arm_n_u`
+(near upper arm), `arm_f_l` (far forearm), and so on. It can also set targets
+that limbs reach for, such as `ik_arm_n: (x, y)` or `ik_leg_f: (x, y)`.
+Targets are in pixels from the character's feet: x forward, y negative = up.
+The soldier is about 400px tall and the boy about 210px.
+
+Useful named poses near the top of the boat section of `anim/scenes.py`:
+`KNEEL`, `SIT`, `STAND_CARRY`, `SALUTE`, `ATTENTION`, `DRILL_GUARD` and
+`DRILL_THRUST`. Shared positions:
+
+- `BOY_ON_BACK` is where the boy rides on the soldier's back.
+- `BOY_CHIN` is the close-up version, with the boy's chin on the shoulder.
+- `SOLDIER_AT`, `ROWER_AT` and `BOY_BOW` are where people stand in the boat.
+
+After a change, check a single frame with `python render.py still 18:2.5` or a
+whole shot with `python render.py contact --shots 18 --per 6` before
+rendering video.
+
+## Pendant (shot 21)
+
+The pendant's swing is set in `shots.json` under shot 21's `"pendant"`:
+`start_angle` (degrees), `release_at` (seconds), `period` (seconds per swing),
+`decay` (larger = swings longer), `settle_sway_deg`/`settle_period` (the gentle
+leftover sway) and `scale`.
 
 ## shots.json reference
 
@@ -74,57 +98,30 @@ those are timed relative to their shot. Crossfades are centred on the cut
 | key | meaning |
 |---|---|
 | `id` | shot number as text (`"08"`), used by `--shots`, `still` and audio cues |
-| `file` / `files` | image file; shot 14 uses `files: [a, b]` plus `image_crossfade` |
+| `scene` | which function in `anim/scenes.py` draws this shot |
 | `duration` | seconds |
-| `motion` | a human-readable label, shown on placeholder cards |
-| `camera` | `{"from": {"zoom", "x", "y"}, "to": {...}, "ease": "sine"}`. `zoom` 1.0 = image fills the width, 1.2 = 20% closer. `x`/`y` = centre of view in the image, 0..1 (0,0 = top-left). Omit `to` for a static frame. The move spans the whole time the shot is on screen, crossfades included. Ease: `sine` (gentlest), `quad`, `cubic`, `linear` |
+| `motion` | a human-readable label, shown in the preview overlay |
+| `camera` | `{"from": {"zoom", "x", "y"}, "to": {...}, "ease": "sine"}`. `zoom` 1.0 = whole stage, 1.2 = 20% closer. `x`/`y` = centre of view, 0..1 (0,0 = top-left). Omit `to` for a static frame. The move spans the whole time the shot is on screen, crossfades included. Ease: `sine` (gentlest), `quad`, `cubic`, `linear` |
 | `transition_in` | `{"type": ..., "duration": s}`. Types: `cut`, `crossfade`, `fade_from_black`, `fade_through_white`, `fade_through_black` |
 | `fog` | `"light"`, `"heavy"`, or `{"preset": "heavy", "density": 0.7, ...}` to override any preset value. Add `"ramp": {"start", "end", "density", "haze"}` to thicken it over time |
-| `bob` | `true` for the default boat bob, or an object to override it, e.g. `{"y_px": 8, "period": 5}` |
-| `sway` | same fields as bob, e.g. `{"x_px": 14, "rot_deg": 0.8, "period": 2.6}` |
+| `bob` | boat rocking in the boat shots: `true`, or e.g. `{"rot_deg": 0.8, "y_px": 4, "period": 4.2}` |
 | `shake` | `{"at": 2.5, "duration": 1.1, "amp_px": 9, "rot_deg": 0.35, "freq": 6}`, a decaying shake |
-| `image_crossfade` | `{"start": 1.8, "duration": 2.0}`, dissolves `files[0]` into `files[1]` inside the shot |
 | `whiteout` | `{"start": 8, "end": 12}`, fades the shot to white (seconds into the shot) |
 | `fade_out` | `{"to": "black" or "white", "start", "end"}` |
 | `background` + `title` | a generated title card (see shot 23): text, font, `size_px`, `tracking`, color, `fade_in`/`fade_out` windows |
-| `pendant` | see below |
+| `pendant` | pendant swing settings (shot 21) |
 | `sfx` | `[{"file": "sfx/door.wav", "at": 0.0, "gain_db": -6, "length", "loop", "fade_in", "fade_out"}]` |
 | `vignette` | set `false` to turn the vignette off for this shot |
-| `notes` | description, shown on placeholder cards |
+| `notes` | description, for you |
 
 Pixel amounts (`y_px`, `amp_px`, ...) are always in 1080p pixels and scale
-automatically in preview. When bob, sway or shake are on, the shot is zoomed in
-a hair (about 1–2%) so the moving frame never reveals an edge.
-
-### Pendant (shot 21)
-
-```jsonc
-"pendant": {
-  "file": "pendant_cutout.png",
-  "pivot": [0.52, 0.40],     // top of the cord, in image coords (0..1) - where it hangs from
-  "anchor": [0.5, 0.0],      // the point inside the PNG that sits on the pivot (top-centre)
-  "height": 0.30,            // cutout height as a fraction of the image height
-  "start_angle": 34,         // degrees; held here until release
-  "release_at": 0.5,         // seconds into the shot
-  "period": 1.25,            // seconds per swing
-  "decay": 1.9,              // larger = more swings before settling
-  "settle_sway_deg": 2.2,    // the gentle leftover sway
-  "settle_period": 3.2
-}
-```
-
-Line it up with stills, without rendering video:
-`python render.py still 21:0.2` (held at the start angle) and
-`python render.py still 21:4.5` (nearly settled). Adjust `pivot` and `height`
-until the cord meets the boy's neck. If the swing goes the wrong way first,
-flip the sign of `start_angle`. The pendant is composited into the image before
-the camera, so it follows the bob and the camera move.
+automatically in preview.
 
 ### Global settings
 
 - `modes.preview` / `modes.final`: resolution, CRF, burn-in, resampling.
 - `look`: `white` (the colour used for whiteouts, the fade through white and the title card), `grain` (0 = off), `vignette` (0 = off), default `ease`.
-- `fog_presets`: `density` (max opacity), `haze` (how even it is: 1 = a flat veil), `color`, `speed`, `bottom_bias` (denser low, near the water). You can also add a top-level `fog_layers` list to change the noise layers' scale and speed.
+- `fog_presets` (`light`, `heavy`, `close`): `density` (max opacity), `haze` (how even it is: 1 = a flat veil), `color`, `speed`, `bottom_bias` (denser low, near the water). You can also add a top-level `fog_layers` list to change the noise layers' scale and speed.
 - `bob_default`: `y_px`, `x_px`, `rot_deg` (keep under 1), `period` (seconds).
 
 ### Audio
@@ -145,13 +142,9 @@ the camera, so it follows the bob and the camera move.
 
 ## How it works (short)
 
-`render.py` builds a timeline from `shots.json` and renders each frame in
-Python:
-
-1. affine-sample the still (subpixel, so slow moves are smooth) with zoom, pan, bob, sway, shake and rotation
-2. composite the fog: three tileable noise layers drifting at different speeds for parallax
-3. apply the vignette, then the transitions and fades
-4. add grain
-
-Frames are piped to ffmpeg in parallel segments, which are then joined losslessly
-and muxed with the mix that numpy builds.
+For each frame, `render.py` picks the shot and calls its function in
+`anim/scenes.py`. That function poses the rigs (joint angles plus reach targets
+solved with 2-bone IK) and draws backgrounds, characters and props with skia
+onto a 1920x1080 stage. The shot camera (with parallax per depth layer) frames
+it. Then come fog, vignette, transitions and grain. Frames are piped to ffmpeg
+in parallel segments, joined, and muxed with the audio mix.

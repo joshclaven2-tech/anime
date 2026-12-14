@@ -142,15 +142,17 @@ def make_soldier(hero=True):
             st.draw(c, helm if hero else kettle)
     head_fn.__name__ = "head"
 
-    def hand_fn(c, pose, st, w):
-        st.draw(c, hand)
-        sp = pose.get("spear_world")
-        if sp is not None and not hero:
-            c.save()
-            c.rotate(sp - w.a)
-            c.drawPath(SPEAR, st.paint)
-            c.restore()
-    hand_fn.__name__ = "hand_n"
+    def make_hand_fn(which):
+        def hand_fn(c, pose, st, w):
+            st.draw(c, hand)
+            sp = pose.get("spear_world")
+            if sp is not None and not hero and pose.get("spear_hand", "far") == which:
+                c.save()
+                c.rotate(sp - w.a)
+                c.drawPath(SPEAR, st.paint)
+                c.restore()
+        hand_fn.__name__ = "hand_" + which
+        return hand_fn
 
     def sword_fn(c, pose, st, w):
         if hero:
@@ -165,7 +167,7 @@ def make_soldier(hero=True):
     # draw order (right-facing): far arm, far leg, torso, skirt, sword, near leg, head, near arm
     r.layer("arm_f_u", body_layer(union(upper_arm, pauldron)), "far")
     r.layer("arm_f_l", body_layer(union(forearm, ellipse(0, 0, 12, 12))), "far")
-    r.layer("hand_f", body_layer(hand), "far")
+    r.layer("hand_f", make_hand_fn("far"), "far")
     r.layer("leg_f_u", body_layer(thigh), "far")
     r.layer("leg_f_l", body_layer(shin), "far")
     r.layer("foot_f", body_layer(sabaton), "far")
@@ -178,7 +180,7 @@ def make_soldier(hero=True):
     r.layer("head", head_fn)
     r.layer("arm_n_u", body_layer(union(upper_arm, elbow)), "near")
     r.layer("arm_n_l", body_layer(forearm), "near")
-    r.layer("hand_n", hand_fn, "near")
+    r.layer("hand_n", make_hand_fn("near"), "near")
     r.layer("arm_n_u", body_layer(pauldron), "near")
     r.helm = helm
     return r
@@ -337,8 +339,8 @@ def soldier_poses(r):
         "attention": {"arm_n_u": 2, "arm_n_l": -4, "arm_f_u": 4, "arm_f_l": -4},
         "salute": {"ik_arm_n": (24, -H - 92), "hand_n_world": -150, "head": -3},
         "drill_thrust": {"root": (14, -H + 18, 0), "torso": 10, "ik_leg_n": (70, 0), "ik_leg_f": (-62, 0),
-                         "arm_n_u": -70, "arm_n_l": -20, "arm_f_u": -40, "arm_f_l": -50, "spear_world": -88},
-        "drill_guard": {"arm_n_u": -30, "arm_n_l": -70, "arm_f_u": -10, "arm_f_l": -80, "spear_world": -20},
+                         "arm_n_u": -70, "arm_n_l": -20, "arm_f_u": -40, "arm_f_l": -50, "spear_world": 86},
+        "drill_guard": {"arm_n_u": -30, "arm_n_l": -70, "arm_f_u": -10, "arm_f_l": -80, "spear_world": 22},
         "kneel": {"root": (-6, -104, 0), "torso": 4, "ik_leg_n": (62, -12), "foot_n_world": 0,
                   "ik_leg_f": (-96, -18), "foot_f_world": 176, "sword": 42, "arm_n_u": -24, "arm_n_l": -46},
     }

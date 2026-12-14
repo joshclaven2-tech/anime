@@ -46,13 +46,14 @@ INTERIOR = {
 class Cam:
     """2D camera over the stage. zoom 1 = the 1920x1080 design frame."""
 
-    def __init__(self, cx=SW / 2, cy=SH / 2, zoom=1.0, rot=0.0, W=1920, H=1080):
+    def __init__(self, cx=SW / 2, cy=SH / 2, zoom=1.0, rot=0.0, W=1920, H=1080, dx=0.0, dy=0.0):
         self.cx, self.cy, self.zoom, self.rot, self.W, self.H = cx, cy, zoom, rot, W, H
+        self.dx, self.dy = dx, dy      # screen-space shake offset (output px)
 
     def apply(self, c, parallax=1.0):
         """Set the canvas so stage coords draw correctly for a layer at the given parallax."""
         k = self.W / SW
-        c.translate(self.W / 2, self.H / 2)
+        c.translate(self.W / 2 + self.dx, self.H / 2 + self.dy)
         c.rotate(self.rot)
         c.scale(k * (1 + (self.zoom - 1) * parallax), k * (1 + (self.zoom - 1) * parallax))
         px = SW / 2 + (self.cx - SW / 2) * parallax

@@ -43,6 +43,11 @@ SR = 48000  # audio sample rate
 # small helpers
 # --------------------------------------------------------------------------
 
+def skia_black():
+    import skia
+    return skia.Color4f(0, 0, 0, 1)
+
+
 def log(*a):
     print(*a, flush=True)
 
@@ -566,7 +571,12 @@ class Renderer:
         d = shot.d
         W, H = self.W, self.H
 
-        if d.get("background") and not shot.files:
+        if d.get("scene"):
+            frame = self.render_scene(shot, t, lt)
+            frame = self.apply_fog(shot, t, lt, frame)
+            if self.vignette is not None and d.get("vignette", True):
+                frame = frame * self.vignette
+        elif d.get("background") and not shot.files:
             bg = d["background"]
             col = self.white if bg == "white" else (np.zeros(3, np.float32) if bg == "black" else rgb01(bg))
             frame = np.empty((H, W, 3), np.float32)
@@ -593,6 +603,26 @@ class Renderer:
 
         frame = self.apply_shot_fades(shot, t, lt, frame)
         return frame
+
+    def render_scene(self, shot, t, lt):
+        """Draw a code-animated shot (anim/scenes.py) -> float32 HxWx3."""
+        from anim import scenes
+        from anim.backgrounds import Cam
+        from anim.core import new_surface, surface_to_array
+        if getattr(self, "_surface", None) is None:
+            self._surface = new_surface(self.W, self.H)
+        zoom, x, y = self.camera_at(shot, t)
+        dx = dy = rot = 0.0
+        sh = shot.d.get("shake")
+        if sh:
+            dx, dy, rot = shake_offset(sh, lt, self.k)
+        cam = Cam(cx=x * 1920.0, cy=y * 1080.0, zoom=zoom, rot=rot, W=self.W, H=self.H, dx=dx, dy=dy)
+        ctx = scenes.Ctx(self._surface.getCanvas(), lt=lt, t=t, dur=shot.duration, cam=cam, shot=shot.d,
+                         W=self.W, H=self.H)
+        ctx.c.clear(skia_black())
+        getattr(scenes, shot.d["scene"])(ctx)
+        arr = surface_to_array(self._surface)
+        return arr[..., :3].astype(np.float32) * (1.0 / 255.0)
 
     def apply_shot_fades(self, shot, t, lt, frame):
         d = shot.d
@@ -1021,19 +1051,42 @@ def render_video(cfg, mode, out_path, t0, t1, workers, opts, audio_path=None):
     log(f"  video done in {time.time() - t_start:.0f}s")
 
 
+def make_contact(cfg, shots, spec, per, out, opts, tw=480, th=270):
+    """A grid: one row per shot, `per` frames across, each labelled with shot + time."""
+    chosen = shots
+    if spec:
+        t0, t1 = parse_shot_range(spec, shots)
+        chosen = [s for s in shots if s.start >= t0 - 1e-6 and s.end <= t1 + 1e-6]
+    cfg = json.loads(json.dumps(cfg))
+    cfg["modes"]["preview"]["burn_in"] = False
+    r = Renderer(cfg, "preview", opts)
+    sheet = Image.new("RGB", (tw * per, th * len(chosen)), (20, 20, 20))
+    dr = ImageDraw.Draw(sheet)
+    font = load_font(find_font(None), 16)
+    for row, s in enumerate(chosen):
+        for k in range(per):
+            lt = s.duration * (k + 0.5) / per
+            img = Image.fromarray(r.frame_at(s.start + lt)).resize((tw, th), Image.BILINEAR)
+            sheet.paste(img, (k * tw, row * th))
+            dr.rectangle([k * tw, row * th, k * tw + 110, row * th + 22], fill=(0, 0, 0))
+            dr.text((k * tw + 5, row * th + 3), f"{s.id}  {lt:4.1f}s", font=font, fill=(255, 255, 255))
+    sheet.save(out)
+
+
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
 
 def main():
     ap = argparse.ArgumentParser(description="Render the Carry motion comic.")
-    ap.add_argument("mode", choices=["preview", "final", "still", "status", "sheet"])
+    ap.add_argument("mode", choices=["preview", "final", "still", "status", "sheet", "contact"])
     ap.add_argument("at", nargs="?", help="for 'still': SHOT:SECONDS (e.g. 21:2.0) or global seconds")
     ap.add_argument("--config", default=os.path.join(ROOT, "shots.json"))
     ap.add_argument("--shots", help="render only these shots, e.g. 08-12 or 03,05")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--out", help="output file path")
     ap.add_argument("--still-mode", default="final", choices=["preview", "final"])
+    ap.add_argument("--per", type=int, default=4, help="contact: frames per shot")
     ap.add_argument("--no-burn-in", action="store_true", help="preview without shot/timecode/voice overlay")
     ap.add_argument("--no-fog", action="store_true")
     ap.add_argument("--no-bob", action="store_true", help="disable bob (sway/shake still apply)")
@@ -1073,6 +1126,12 @@ def main():
     mix = None if args.mode == "still" else (
         np.zeros((int(math.ceil(total * SR)), 2), np.float32) if args.no_audio else mixer.build())
     opts["voice_cues"] = mixer.cues
+
+    if args.mode == "contact":
+        out = args.out or os.path.join(renders, f"contact_{(args.shots or 'all').replace(',', '+')}.png")
+        make_contact(cfg, shots, args.shots, args.per, out, opts)
+        log(f"wrote {out}")
+        return
 
     if args.mode == "still":
         if not args.at:

@@ -128,7 +128,7 @@ def project(pt, cam):
     return cam["cx"] + x * k, cam["cy"] - yr * k
 
 
-def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pendant=True):
+def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pendant=True, pendant_alpha=1.0):
     """3/4 view of the box with the pendant on velvet. lid_closed: 0 open .. 1 shut.
 
     (cx, cy) = centre of the box's top-front edge; size = box width in pixels (roughly).
@@ -191,7 +191,9 @@ def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pend
     face([(-W + T, floor_y, -D + T), (W - T, floor_y, -D + T), (W - T, floor_y, D - T),
           (-W + T, floor_y, D - T)], fill(VELVET))           # velvet floor
     gap = 1.0 - lid_closed
-    if pendant:
+    if pendant and pendant_alpha > 0:
+        if pendant_alpha < 1:
+            c.saveLayerAlpha(None, int(255 * pendant_alpha))
         cord = skia.Path()
         pts = [(-62, 20), (-50, 42), (-5, 50), (40, 38), (52, 8), (36, -18), (6, -26)]
         q = [P(x, floor_y + 1, z) for x, z in pts]
@@ -201,6 +203,8 @@ def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pend
         c.drawPath(cord, stroke(CORD, 2.4 * k))
         tx, ty = P(-4, floor_y + 1, -22)
         draw_tag(c, glint * gap ** 0.7, 2.4 * k, angle=-75, x=tx, y=ty)
+        if pendant_alpha < 1:
+            c.restore()
     # shadow creeping in as the lid closes
     if lid_closed > 0:
         c.drawPath(opening, fill(INK, 0.85 * lid_closed ** 1.5))
@@ -208,6 +212,13 @@ def draw_box_closeup(c, cx, cy, size, lid_closed=0.0, glint=1.0, light=0.0, pend
     if lid_over_opening:
         draw_lid()
     c.drawPath(poly([P(-W, H, -D), P(W, H, -D), P(W, 0, -D)], close=False), edge)
+
+
+def box_closeup_tag_point(cx, cy, size):
+    """Where the pendant tag rests inside draw_box_closeup (screen coords)."""
+    W, D, H = 110.0, 72.0, 78.0
+    cam = {"cx": cx, "cy": cy, "tilt": 58, "f": 900.0 * size / (2 * W), "dist": 900.0}
+    return project((-4, H * 0.55 + 1 - H, -22), cam)
 
 
 # ==========================================================================
