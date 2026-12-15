@@ -448,7 +448,16 @@ def draw_suit_back(c, x, y, s, p=None, look=None):
     c.save()
     c.translate(0, -330 + br)
     c.rotate(hd)
-    if p.get("helmet", True):
+    lift = p.get("helmet_lift", 0.0)
+    if p.get("helmet", True) and lift > 0.5:
+        # bare head under a helmet being lowered on
+        c.drawPath(rrect(-40, -14, 40, 6, 6), lk.paint(SUIT_SHADE))
+        c.drawPath(rrect(-11, -30, 11, -4, 6), lk.paint(SKIN))
+        c.drawPath(union(ellipse(-25, -58, 5, 9), ellipse(25, -58, 5, 9)), lk.paint(SKIN))
+        c.drawPath(curly_hair(0, -66, 26, 30, seed=4), lk.paint(HAIR))
+        c.drawPath(ellipse(0, -58 - lift, 50, 54), lk.paint(SUIT))
+        c.drawPath(ellipse(0, -100 - lift, 30, 8), lk.paint(SUIT_SHADE, 0.6))
+    elif p.get("helmet", True):
         c.drawPath(rrect(-40, -14, 40, 6, 6), lk.paint(SUIT_SHADE))
         c.drawPath(ellipse(0, -58, 50, 54), lk.paint(SUIT))
         c.drawPath(ellipse(0, -100, 30, 8), lk.paint(SUIT_SHADE, 0.6))
@@ -510,7 +519,7 @@ def draw_helmet_front(c, cx, cy, size, reflection=None, press=0.0, look=None, br
 # --------------------------------------------------------------------------
 
 def draw_pocket_closeup(c, cx, cy, size, mode="glove", press=0.0, look=None, drawing_img=None, corner=0.0,
-                        breath=0.0):
+                        breath=0.0, hand=True, hand_dx=0.0, hand_dy=0.0):
     """Close-up of the chest pocket, front on, with a hand lying across it (fingers to the left).
     mode 'glove' (suit, scenes 4/7/10) or 'bone' (skeleton in faded clothes, scene 13).
     corner = 0..1 how much of the folded drawing shows above the pocket flap."""
@@ -555,8 +564,11 @@ def draw_pocket_closeup(c, cx, cy, size, mode="glove", press=0.0, look=None, dra
     if mode == "glove":
         c.drawPath(rrect(-170, -110, -100, -40, 4), lk.paint(PATCH))
     # the hand, lying across the pocket, arm coming in from the right
+    if not hand:
+        c.restore()
+        return
     c.save()
-    c.translate(40, 70 + 16 * press)
+    c.translate(40 + hand_dx, 70 + 16 * press + hand_dy)
     c.rotate(-14)
     if mode == "glove":
         c.drawPath(rrect(170, -150, 900, 150, 120), lk.paint(mix(SUIT, (0, 0, 0), 0.03)))      # sleeve
@@ -623,16 +635,19 @@ def draw_bony_hand(c, x, y, s, lk):
 # a bare hand reaching into frame
 # --------------------------------------------------------------------------
 
-def draw_hand(c, x, y, angle, s, look=None, press=0.0):
-    """Sleeve + hand, fingertip at (x, y), arm coming from direction `angle` (deg, 0 = from below)."""
+def draw_hand(c, x, y, angle, s, look=None, press=0.0, sleeve=None, pinch=0.0):
+    """Sleeve + hand, fingertip at (x, y), arm coming from direction `angle` (deg, 0 = from below).
+    sleeve: sleeve colour (station clothes by default, SUIT when suited). pinch 0..1 closes thumb to finger."""
     lk = look or Look()
+    sleeve = sleeve or CLOTH
     c.save()
     c.translate(x, y)
     c.rotate(angle)
     c.scale(s, s)
-    c.drawPath(rrect(-46, 120, 46, 700, 40), lk.paint(CLOTH))
-    c.drawPath(rrect(-50, 110, 50, 150, 18), lk.paint(CLOTH_FAR))
+    big = sleeve == SUIT
+    c.drawPath(rrect(-58 if big else -46, 120, 58 if big else 46, 700, 40), lk.paint(sleeve))
+    c.drawPath(rrect(-62 if big else -50, 110, 62 if big else 50, 150, 18), lk.paint(SUIT_DARK if big else CLOTH_FAR))
     c.drawPath(union(rrect(-40, 30 - 6 * press, 40, 124, 32), rrect(-14, -2 - 6 * press, 12, 70, 12),
-                     ellipse(-40, 70, 14, 30)), lk.paint(SKIN))
+                     ellipse(-40 + 22 * pinch, 70 - 40 * pinch, 14, 30)), lk.paint(SKIN))
     c.drawPath(union(rrect(10, 26 - 4 * press, 30, 70, 10), rrect(-36, 26, -18, 70, 9)), lk.paint(mix(SKIN, (0, 0, 0), 0.12)))
     c.restore()

@@ -124,7 +124,7 @@ def _digit(c, ch, x, y, w, h, paint, dim_paint=None):
 def clock_button(cx, cy, w, press=0.0):
     """Top-centre of the clock's alarm button (where a fingertip lands)."""
     h = w * 0.42
-    return cx + w * 0.30, cy - h / 2 - 8 - w * 0.035 * (1 - 0.6 * press)
+    return cx + w * 0.36, cy - h / 2 - 8 - w * 0.035 * (1 - 0.6 * press)
 
 
 def draw_clock(c, cx, cy, w, text="06:00", lit=1.0, colon=True, red=None, body=True, glow=1.0, press=0.0):
@@ -341,3 +341,66 @@ def draw_helmet_on_table(c, x, y, s):
     c.drawOval(skia.Rect(x - 92 * s, y - 120 * s, x + 6 * s, y - 24 * s), fill(VISOR))
     c.drawOval(skia.Rect(x - 80 * s, y - 112 * s, x - 30 * s, y - 92 * s), fill(VISOR_SHEEN, 0.8))
     c.restore()
+
+
+PAPER_BACK = hexc("#e9e6df")
+
+
+def draw_folding_paper(c, cx, cy, h, f1=0.0, f2=0.0, img=None, angle=0.0, a=1.0, scale=1.0):
+    """The child's drawing being folded twice. Both folds go behind, so its top-left quarter stays on
+    the outside (matching the corner that later peeks out of the pocket).
+    f1: right half folds back (0..1), then f2: bottom half folds back (0..1).
+    (cx, cy) = centre of the unfolded sheet; h = its height."""
+    img = img or drawing(KID)
+    w = h * (img.width() / img.height() if img else 1.4)
+    hw, hh = w / 2, h / 2
+    samp = skia.SamplingOptions(skia.FilterMode.kLinear)
+    paint = skia.Paint(AntiAlias=True, Alphaf=a)
+    c.save()
+    c.translate(cx, cy)
+    c.rotate(angle)
+    c.scale(scale, scale)
+
+    def front(qx, qy, dst, shade=0.0):
+        c.drawRect(dst, fill(PAPER_BACK, a))
+        if img is not None:
+            src = skia.Rect(qx * img.width() / 2, qy * img.height() / 2,
+                            (qx + 1) * img.width() / 2, (qy + 1) * img.height() / 2)
+            c.drawImageRect(img, src, dst, samp, paint)
+        if shade > 0:
+            c.drawRect(dst, fill((0, 0, 0), shade * a))
+
+    def back(dst, shade=0.10):
+        c.drawRect(dst, fill(PAPER_BACK, a))
+        c.drawRect(dst, fill((0, 0, 0), shade * a))
+
+    def R(x0, y0, x1, y1):
+        return skia.Rect(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+
+    k1 = math.cos(math.pi * clamp(f1))
+    k2 = math.cos(math.pi * clamp(f2))
+    if f2 <= 0.0:
+        if k1 >= 0:
+            front(0, 0, R(-hw, -hh, 0, 0))
+            front(0, 1, R(-hw, 0, 0, hh))
+            if hw * k1 > 0.5:
+                front(1, 0, R(0, -hh, hw * k1, 0), 0.2 * (1 - k1))
+                front(1, 1, R(0, 0, hw * k1, hh), 0.2 * (1 - k1))
+        else:
+            back(R(0, -hh, hw * k1, hh), 0.18)
+            front(0, 0, R(-hw, -hh, 0, 0))
+            front(0, 1, R(-hw, 0, 0, hh))
+        if f1 > 0.02:
+            c.drawRect(skia.Rect(-1, -hh, 1, hh), fill((0, 0, 0), 0.22 * a))
+    else:
+        if k2 >= 0:
+            front(0, 0, R(-hw, -hh, 0, 0))
+            if hh * k2 > 0.5:
+                front(0, 1, R(-hw, 0, 0, hh * k2), 0.2 * (1 - k2))
+        else:
+            back(R(-hw, 0, 0, hh * k2), 0.18)
+            front(0, 0, R(-hw, -hh, 0, 0))
+        c.drawRect(skia.Rect(-hw, -1, 0, 1), fill((0, 0, 0), 0.22 * a))
+        c.drawRect(skia.Rect(-1, -hh, 1, 0 if k2 < 0 else hh * k2), fill((0, 0, 0), 0.22 * a))
+    c.restore()
+    return w
