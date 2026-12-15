@@ -154,18 +154,136 @@ PANELS = [
 ]
 
 
-def main(out=None):
+# ---------------------------------------------------------------- fixes (round 1)
+
+DESK_POSE_LIVE = {"breath": 0.2, "arm_l": 0.4, "arm_r": 0.6}
+DESK_POSE_DEAD = {"lean": 0.35, "head_drop": 0.55, "tilt": -3, "head": -6}
+DESK_AT = (960, 860, 1.9)          # scenes 2 and 13 share this exactly
+
+
+def f_desk_live(c):
+    R.draw_desk(c, t=2.0)
+    P.draw_crew_back_seated(c, *DESK_AT, DESK_POSE_LIVE)
+    R.draw_calendar(c, 1560, 120, 150, crossed=11)
+
+
+def f_desk_dead(c):
+    R.draw_desk(c, t=2.0, dead=True)
+    P.draw_crew_back_seated(c, *DESK_AT, DESK_POSE_DEAD, look=P.Look(desat=1.0), skeleton=True)
+    R.draw_calendar(c, 1560, 120, 150, crossed=11, desat_amt=1.0)
+    rng = np.random.default_rng(3)
+    for _ in range(140):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(1, 3)
+        c.drawCircle(x, y, r, fill(PALE, rng.uniform(0.05, 0.22)))
+
+
+def zoomed(fn, cx, cy, k):
+    def z(c):
+        c.save()
+        c.translate(W / 2, H / 2)
+        c.scale(k, k)
+        c.translate(-cx, -cy)
+        fn(c)
+        c.restore()
+    return z
+
+
+CLOCK_CLOSE = (960, 560, 1100)
+
+
+def _clock_bg(c):
+    c.drawRect(skia.Rect(0, 0, W, H), fill(CHAR1))
+
+
+def f_clock_clean(c):
+    _clock_bg(c)
+    R.draw_clock(c, *CLOCK_CLOSE)
+
+
+def f_clock_reach(c):
+    _clock_bg(c)
+    R.draw_clock(c, *CLOCK_CLOSE)
+    bx, by = R.clock_button(*CLOCK_CLOSE)
+    P.draw_hand(c, bx + 260, by - 150, -135, 1.4)
+
+
+def f_clock_press(c):
+    _clock_bg(c)
+    R.draw_clock(c, *CLOCK_CLOSE, lit=1.0, press=1.0)
+    bx, by = R.clock_button(*CLOCK_CLOSE, press=1.0)
+    P.draw_hand(c, bx + 4, by + 2, -150, 1.4, press=1.0)
+
+
+def f_clock_12(c):
+    _clock_bg(c)
+    R.draw_clock(c, *CLOCK_CLOSE, red=RED_DULL, glow=0.6)
+
+
+def f_alert(c):
+    R.draw_alert_closeup(c, W, H, flash=1.0)
+
+
+def f_alert_wide(c):
+    R.draw_desk(c, t=2.0, alert=1.0, alert_flash=1.0)
+    P.draw_crew_back_seated(c, *DESK_AT, {"breath": 0.0, "lean": -0.15, "arm_l": 0.1, "arm_r": 0.1})
+
+
+def f_scale(c):
+    c.drawRect(skia.Rect(0, 0, W, H), fill(SPACE))
+    S.stars(c, W, H, alpha=0.7)
+    S.draw_sun(c, 1780, 120, 40)
+    S.draw_earth(c, 1320, 560, 330, rot=20)
+    S.draw_asteroid(c, 470, 520, 290, rot=20)
+
+
+def f_scene8(c):
+    c.drawRect(skia.Rect(0, 0, W, H), fill(SPACE))
+    S.stars(c, W, H)
+    S.draw_sun(c, 1700, 170, 60)
+    S.draw_moon(c, 260, 190, 34)
+    S.draw_earth(c, 1180, 1280, 760, rot=40)
+    S.draw_asteroid(c, 180, 760, 600, rot=10)
+    px = S.draw_station_arm(c, -100, 2020, 640, 1.0, panel_light=1.0)
+    rig = P.make_suit_side()
+    rig.draw(c, {}, P.Look(), facing=1, x=px - 70, y=640 - 30, scale=0.5)
+
+
+def f_scene14(c):
+    c.drawRect(skia.Rect(0, 0, W, H), fill(SPACE))
+    S.stars(c, W, H)
+    S.draw_rubble_ring(c, 1180, 640, 620)
+    S.draw_station(c, 560, 420, 0.9, rot=-8)
+
+
+FIX_PANELS = [
+    ("2  Living astronaut at the desk", f_desk_live),
+    ("13  Skeleton: same chair, same size, same framing", f_desk_dead),
+    ("13  (detail of the same frame, 2.4x)", zoomed(f_desk_dead, 960, 640, 2.4)),
+    ("1  Clock: clean 06:00 first", f_clock_clean),
+    ("1  Hand reaches in from above right, digits clear", f_clock_reach),
+    ("1  Finger presses the alarm button", f_clock_press),
+    ("12  Same close-up: ringing, dull red, no hand", f_clock_12),
+    ("3  Wide: he stops, pushes back", f_alert_wide),
+    ("3  Insert: full-screen alert, readable", f_alert),
+    ("Asteroid to scale with Earth", f_scale),
+    ("8  Asteroid slides in (same wide as 6)", f_scene8),
+    ("14  Station drifting, rubble ring, no asteroid", f_scene14),
+]
+
+
+def main(out=None, panels=None, title_txt="06:00  -  style sheet"):
     cols, tw, th, pad, lab = 3, 960, 540, 24, 44
-    rows = math.ceil(len(PANELS) / cols)
+    panels = panels or PANELS
+    rows = math.ceil(len(panels) / cols)
     SW = cols * tw + (cols + 1) * pad
     SH = rows * (th + lab) + (rows + 1) * pad + 90
     sheet = skia.Surface(SW, SH)
     c = sheet.getCanvas()
     c.clear(skia.Color4f(0.09, 0.09, 0.1, 1))
     title = R._font(46)
-    c.drawString("06:00  -  style sheet", pad, 64, title, fill(PALE))
+    c.drawString(title_txt, pad, 64, title, fill(PALE))
     font = R._font(24)
-    for i, (label, fn) in enumerate(PANELS):
+    for i, (label, fn) in enumerate(panels):
         print("panel", label, flush=True)
         img = stage(fn)
         col, row = i % cols, i // cols
@@ -180,4 +298,7 @@ def main(out=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    if len(sys.argv) > 1 and sys.argv[1] == "fixes":
+        main(os.path.join(ROOT, "renders", "style_sheet_fixes.png"), FIX_PANELS, "06:00  -  style sheet, fixes")
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else None)

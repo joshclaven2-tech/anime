@@ -121,11 +121,21 @@ def _digit(c, ch, x, y, w, h, paint, dim_paint=None):
             c.drawPath(rrect(l, tt, r, b, t * 0.45), dim_paint)
 
 
-def draw_clock(c, cx, cy, w, text="06:00", lit=1.0, colon=True, red=None, body=True, glow=1.0):
-    """Bedside digital clock, red 7-segment digits. lit 0..1 (flashing while it rings)."""
+def clock_button(cx, cy, w, press=0.0):
+    """Top-centre of the clock's alarm button (where a fingertip lands)."""
+    h = w * 0.42
+    return cx + w * 0.30, cy - h / 2 - 8 - w * 0.035 * (1 - 0.6 * press)
+
+
+def draw_clock(c, cx, cy, w, text="06:00", lit=1.0, colon=True, red=None, body=True, glow=1.0, press=0.0):
+    """Bedside digital clock, red 7-segment digits. lit 0..1 (flashing while it rings).
+    The alarm button sits on top at the right; press 0..1 pushes it in."""
     h = w * 0.42
     red = red or RED
     if body:
+        bx, by = clock_button(cx, cy, w, press)
+        c.drawPath(rrect(bx - w * 0.075, by, bx + w * 0.075, cy - h / 2, w * 0.012), fill(GREY3))
+        c.drawPath(rrect(bx - w * 0.07, by, bx + w * 0.07, by + w * 0.008, w * 0.004), fill(GREY4))
         c.drawPath(rrect(cx - w / 2 - 8, cy - h / 2 - 8, cx + w / 2 + 8, cy + h / 2 + 14, 16), fill(GREY1))
         c.drawPath(rrect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, 10), fill(hexc("#060607")))
         c.drawPath(rrect(cx - w / 2 + 10, cy + h / 2 + 2, cx - w / 2 + 40, cy + h / 2 + 8, 3), fill(GREY2))
@@ -198,6 +208,32 @@ def draw_alert_text(c, cx, cy, w, a=1.0):
     for txt, f, dy in (("ALERT", big, -w * 0.02), ("MAINTENANCE NEEDED", small, w * 0.12)):
         tw = f.measureText(txt)
         c.drawString(txt, cx - tw / 2, cy + dy, f, fill(RED, a))
+
+
+def draw_alert_closeup(c, w=1920, h=1080, flash=1.0, t=0.0):
+    """Scene 3 insert: the centre screen filling the frame, 'ALERT - MAINTENANCE NEEDED' readable."""
+    on = 0.6 + 0.4 * flash
+    c.drawRect(skia.Rect(0, 0, w, h), fill(GREY1))
+    scr = skia.Rect(70, 60, w - 70, h - 60)
+    c.drawPath(rrect(scr.left(), scr.top(), scr.right(), scr.bottom(), 18), fill(hexc("#120303")))
+    c.drawPath(rrect(scr.left(), scr.top(), scr.right(), scr.bottom(), 18), fill(RED, 0.10 * on))
+    # a red frame band that pulses
+    band = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=26)
+    band.setColor4f(skia.Color4f(*RED, 0.85 * on))
+    c.drawPath(rrect(scr.left() + 50, scr.top() + 50, scr.right() - 50, scr.bottom() - 50, 10), band)
+    # warning triangle
+    tx, ty, ts = w / 2, h * 0.30, 120
+    tri = poly([(tx, ty - ts), (tx + ts * 1.1, ty + ts * 0.85), (tx - ts * 1.1, ty + ts * 0.85)], smooth=0.08)
+    c.drawPath(tri, fill(RED, on))
+    c.drawPath(rrect(tx - 11, ty - ts * 0.45, tx + 11, ty + ts * 0.35, 8), fill(hexc("#120303")))
+    c.drawCircle(tx, ty + ts * 0.58, 13, fill(hexc("#120303")))
+    for txt, f, yy in (("ALERT", _font(190), h * 0.66), ("MAINTENANCE NEEDED", _font(92), h * 0.80)):
+        tw = f.measureText(txt)
+        c.drawString(txt, w / 2 - tw / 2 + 4, yy + 4, f, blurred(RED, 18, 0.5 * on))
+        c.drawString(txt, w / 2 - tw / 2, yy, f, fill(RED, on))
+    # scanlines
+    for yy in range(int(scr.top()), int(scr.bottom()), 6):
+        c.drawRect(skia.Rect(scr.left(), yy, scr.right(), yy + 2), fill((0, 0, 0), 0.18))
 
 
 def draw_desk(c, t=0.0, alert=0.0, alert_flash=0.0, dead=False, dust=0.0):

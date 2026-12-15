@@ -266,17 +266,36 @@ def draw_earth_breaking(c, cx, cy, r, rot, t, impact=(-0.92, 0.12), fire=1.0, se
         c.restore()
 
 
-def draw_rubble_ring(c, cx, cy, r, t=0.0, a=1.0, seed=9, n=420):
-    """Where Earth was: a faint ring of rubble, slowly turning."""
+def draw_rubble_ring(c, cx, cy, r, t=0.0, a=1.0, seed=9, n=900, tilt=0.30):
+    """Where Earth was: a faint but readable ring of rubble and dust, slowly turning.
+    A soft dust band, many grains, a few larger tumbling chunks; the near half slightly brighter."""
     rng = random.Random(seed)
+    # dust band (two soft ellipse strokes)
+    for wid, al in ((r * 0.30, 0.10), (r * 0.12, 0.13)):
+        pnt = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=wid,
+                         MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, wid * 0.35))
+        pnt.setColor4f(skia.Color4f(*GREY4, al * a))
+        c.drawOval(skia.Rect(cx - r, cy - r * tilt, cx + r, cy + r * tilt), pnt)
     for i in range(n):
-        ang = rng.random() * 2 * math.pi + t * 0.01 * (0.5 + rng.random())
-        rad = r * (0.85 + 0.35 * rng.random()) * (1 + 0.05 * math.sin(i))
+        ang = rng.random() * 2 * math.pi + t * 0.012 * (0.5 + rng.random())
+        spread = rng.gauss(0, 0.07)
+        rad = r * (1 + spread)
         x = cx + math.cos(ang) * rad
-        y = cy + math.sin(ang) * rad * 0.34
-        s = 0.6 + 2.2 * rng.random() ** 3
-        c.drawCircle(x, y, s * (r / 400.0), fill(GREY4 if rng.random() < 0.5 else GREY3, a * (0.45 + 0.5 * rng.random())))
-    c.drawOval(skia.Rect(cx - r * 1.1, cy - r * 0.38, cx + r * 1.1, cy + r * 0.38), blurred(GREY3, r * 0.08, 0.10 * a))
+        y = cy + math.sin(ang) * rad * tilt + rng.gauss(0, r * 0.012)
+        near = 0.75 + 0.35 * max(0.0, math.sin(ang))
+        sz = (0.7 + 2.4 * rng.random() ** 4) * max(0.6, r / 420.0)
+        col = GREY5 if rng.random() < 0.3 else (GREY4 if rng.random() < 0.6 else GREY3)
+        c.drawCircle(x, y, sz, fill(col, a * near * (0.35 + 0.55 * rng.random())))
+    # a few larger chunks: irregular, tumbling
+    for i in range(26):
+        ang = rng.random() * 2 * math.pi + t * 0.01
+        rad = r * (1 + rng.gauss(0, 0.05))
+        x = cx + math.cos(ang) * rad
+        y = cy + math.sin(ang) * rad * tilt
+        sz = r * (0.008 + 0.016 * rng.random())
+        pts = [(x + math.cos(k * 1.26 + i) * sz * (0.7 + 0.5 * rng.random()),
+                y + math.sin(k * 1.26 + i) * sz * (0.7 + 0.5 * rng.random())) for k in range(5)]
+        c.drawPath(poly(pts, smooth=0.2), fill(GREY4, a * 0.85))
 
 
 # --------------------------------------------------------------------------
@@ -313,11 +332,13 @@ def draw_asteroid(c, cx, cy, r, rot=0.0, a=1.0):
     c.clipPath(path, doAntiAlias=True)
     c.drawOval(skia.Rect(-0.3, -1.4, 1.9, 0.6), fill(ROCK_LIGHT, 0.55 * a))
     rng = random.Random(4)
-    for _ in range(16):
-        x, y = rng.uniform(-0.9, 0.9), rng.uniform(-0.7, 0.7)
-        s = rng.uniform(0.05, 0.2)
+    for _ in range(34):
+        x, y = rng.uniform(-0.95, 0.95), rng.uniform(-0.75, 0.75)
+        s = rng.uniform(0.025, 0.2) * (0.5 + rng.random() ** 2)
         c.drawOval(skia.Rect(x - s, y - s * 0.8, x + s, y + s * 0.8), fill(ROCK_DARK, a))
         c.drawOval(skia.Rect(x - s * 0.8, y - s * 0.9, x + s * 0.7, y + s * 0.35), fill(ROCK_LIGHT, 0.35 * a))
+    # the night side: a soft shadow over the lower left gives it bulk
+    c.drawOval(skia.Rect(-2.2, -0.6, 0.5, 1.9), blurred((0, 0, 0), 0.25, 0.55 * a))
     c.restore()
     c.restore()
 

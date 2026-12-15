@@ -70,6 +70,8 @@ def curly_hair(cx, cy, rx, ry, seed=1, back=True, n=15):
 def draw_crew_back_seated(c, x, y, s, p=None, look=None, skeleton=False):
     """(x, y) = middle of the chair seat. p: breath (-1..1), lean (forward slump 0..1),
     tilt (deg, sideways), head (deg), head_drop (0..1), arm_l / arm_r (typing, 0..1 elbow lift)."""
+    if skeleton:
+        return draw_skeleton_back_seated(c, x, y, s, p, look)
     p = p or {}
     lk = look or Look()
     br = p.get("breath", 0.0)
@@ -128,6 +130,132 @@ def draw_crew_back_seated(c, x, y, s, p=None, look=None, skeleton=False):
     c.restore()
     c.restore()
     # chair back: a low pad across the small of his back (in front of us)
+    c.drawPath(rrect(-46, -40, 46, -6, 10), lk.paint(GREY2))
+    c.drawPath(rrect(-50, -8, 50, 6, 4), lk.paint(GREY1))
+    c.restore()
+
+
+def _bone_line(pts, w, rgb, lk, a=1.0):
+    """A rounded bone stroke through points (ribs, collarbones)."""
+    path = poly(pts, close=False, smooth=0.5)
+    pnt = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=w,
+                     StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join)
+    pnt.setColor4f(skia.Color4f(*lk.col(rgb), a))
+    return path, pnt
+
+
+def draw_skeleton_back_seated(c, x, y, s, p=None, look=None):
+    """Scene 13: the skeleton in the same chair, same place and size as draw_crew_back_seated.
+    Skull, neck vertebrae, spine, ribs and shoulder blades show through a thin faded shirt;
+    the left arm hangs bare beside the chair (the right hand rests on the pocket, out of view).
+    p: lean (forward slump 0..1), head_drop (0..1), tilt (deg), head (deg), sway (small drift)."""
+    p = p or {}
+    lk = look or Look()
+    lean = p.get("lean", 0.35)
+    drop = p.get("head_drop", 0.55)
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    c.drawPath(union(rrect(-8, 0, 8, 70, 3), rrect(-60, 66, 60, 76, 4)), lk.paint(GREY1))
+    c.save()
+    c.rotate(p.get("tilt", -3.0) + p.get("sway", 0.0))
+    sh = -102 + 18 * lean                     # same shoulder line as the living man
+    w_sh = 48
+    bone, shade = BONE, BONE_SHADE
+    cloth = CLOTH_FADED
+    dark = (0.07, 0.07, 0.08)
+
+    # --- right arm (screen right), bent forward to the pocket: mostly hidden behind the body
+    c.drawPath(transformed(capsule(66, 9, 8), w_sh - 4, sh + 8, -6), lk.paint(shade))
+    c.drawPath(circle(w_sh + 2, sh + 72, 9), lk.paint(shade))
+
+    # --- the bones of the back (drawn first, the thin shirt goes over them)
+    # scapulae
+    for side in (-1, 1):
+        c.drawPath(poly([(side * 12, sh + 10), (side * 44, sh + 6), (side * 40, sh + 16), (side * 20, sh + 56)], smooth=0.25),
+                   lk.paint(bone))
+        c.drawPath(poly([(side * 16, sh + 16), (side * 42, sh + 12), (side * 40, sh + 18), (side * 18, sh + 22)], smooth=0.2),
+                   lk.paint(shade))                                                   # scapular spine
+    # ribs: curved pairs from the spine out and down
+    for i in range(10):
+        ry = sh + 14 + i * 8.6
+        hw = 24 + 17 * math.sin(math.pi * (i + 1.5) / 12)
+        for side in (-1, 1):
+            path, pnt = _bone_line([(side * 5, ry), (side * hw * 0.7, ry - 2), (side * hw, ry + 7), (side * (hw - 4), ry + 16)],
+                                   4.2, bone, lk)
+            c.drawPath(path, pnt)
+    # spine: vertebrae from the pelvis up to the skull, with a slight forward curve as he slumps
+    n = 17
+    for i in range(n):
+        u = i / (n - 1)
+        vy = lerp(-8, sh - 22, u)
+        vx = math.sin(u * math.pi) * 2 * lean
+        wv = lerp(9, 6, u)
+        c.drawPath(rrect(vx - wv, vy - 3.6, vx + wv, vy + 3.6, 3), lk.paint(bone))
+        c.drawPath(rrect(vx - 2, vy - 4.6, vx + 2, vy + 4.6, 1.5), lk.paint(shade))
+    # pelvis rim above the chair pad
+    c.drawPath(union(ellipse(-24, -20, 22, 12), ellipse(24, -20, 22, 12)), lk.paint(bone))
+
+    # --- the thin faded shirt over it: see-through, hanging loose, torn
+    shirt = poly([(-36, 2), (36, 2), (38, -26), (w_sh + 2, sh + 20), (w_sh - 4, sh + 2), (14, sh - 6),
+                  (-14, sh - 6), (-w_sh + 4, sh + 2), (-w_sh - 2, sh + 20), (-38, -26)], smooth=0.35)
+    tear = union(poly([(10, sh + 40), (30, sh + 34), (34, sh + 66), (16, sh + 74), (8, sh + 56)], smooth=0.3),
+                 poly([(-30, -46), (-14, -52), (-10, -34), (-26, -30)], smooth=0.3))
+    collar = ellipse(0, sh - 4, 14, 9)
+    shirt = difference(difference(shirt, tear), collar)
+    c.drawPath(shirt, lk.paint(cloth, 0.62))
+    # folds where it sags between the shoulder blades and at the waist
+    c.drawPath(poly([(-8, sh + 60), (8, sh + 60), (4, -30), (-4, -30)], smooth=0.4), lk.paint(dark, 0.10))
+    # short sleeves, collapsed on the shoulders
+    for side in (-1, 1):
+        c.drawPath(poly([(side * (w_sh - 12), sh + 2), (side * (w_sh + 4), sh + 6), (side * (w_sh + 10), sh + 38),
+                         (side * (w_sh - 8), sh + 40)], smooth=0.3), lk.paint(cloth, 0.85))
+    # collarbone tips + shoulder knobs
+    for side in (-1, 1):
+        c.drawPath(circle(side * (w_sh - 2), sh + 4, 7), lk.paint(bone))
+
+    # --- left arm (screen left) hanging bare beside the chair, the hand dangling
+    ex, ey = -(w_sh + 8), sh + 60
+    c.drawPath(transformed(capsule(math.hypot(ex + w_sh - 2, ey - sh - 34), 9, 7), -(w_sh - 2), sh + 34,
+                           math.degrees(math.atan2(-(ex + w_sh - 2), ey - sh - 34))), lk.paint(bone))
+    c.drawPath(circle(ex, ey, 9), lk.paint(bone))                                   # elbow
+    wx, wy = ex - 2, ey + 50
+    c.drawPath(transformed(capsule(50, 6, 5), ex + 3, ey, 2), lk.paint(bone))      # radius
+    c.drawPath(transformed(capsule(50, 5, 5), ex - 4, ey + 2, -2), lk.paint(shade))  # ulna
+    c.drawPath(union(ellipse(wx, wy + 4, 10, 8), ellipse(wx + 4, wy + 12, 7, 6)), lk.paint(bone))   # wrist
+    for i, (dx, ln) in enumerate([(-9, 1.0), (-3, 1.12), (3, 1.08), (9, 0.92)]):
+        px, py = wx + dx * 0.8, wy + 14
+        a = 6 - i * 4
+        for j, sl in enumerate([15 * ln, 10 * ln, 7 * ln, 5 * ln]):
+            c.drawPath(transformed(capsule(sl, 3.2 - j * 0.4, 2.8 - j * 0.4), px, py, a),
+                       lk.paint(bone if j % 2 == 0 else mix(bone, shade, 0.4)))
+            r = math.radians(a)
+            px, py = px - math.sin(r) * (sl + 2), py + math.cos(r) * (sl + 2)
+            a += 8
+    c.drawPath(transformed(capsule(15, 3.2, 2.8), wx + 9, wy + 9, -30), lk.paint(bone))      # thumb
+
+    # --- skull, seen from behind, dropped forward
+    c.save()
+    c.translate(0, sh - 18 + 26 * drop)
+    c.rotate(p.get("head", -6.0))
+    cy = -34 + 10 * drop
+    # zygomatic arches + jaw angles stick out a little below the cranium: reads as a skull, not a head
+    for side in (-1, 1):
+        # jaw angles just showing under the skull, and the mastoid bumps
+        c.drawPath(poly([(side * 13, cy + 10), (side * 19, cy + 10), (side * 17, cy + 22), (side * 12, cy + 20)], smooth=0.3),
+                   lk.paint(shade))
+        c.drawPath(ellipse(side * 14, cy + 10, 5, 6), lk.paint(bone))
+    cranium = union(ellipse(0, cy - 10, 25, 27 - 7 * drop), ellipse(0, cy + 6, 19, 11))
+    c.drawPath(cranium, lk.paint(bone))
+    # occipital bump + the sutures as thin dark lines
+    c.drawPath(ellipse(0, cy + 6, 9, 5), lk.paint(shade, 0.8))
+    path, pnt = _bone_line([(-17, cy - 2), (-8, cy - 10), (0, cy - 15), (8, cy - 10), (17, cy - 2)], 1.2, dark, lk, 0.22)
+    c.drawPath(path, pnt)
+    # a hollow at each temple and the base of the skull, so it doesn't read as a bald head
+    c.drawPath(ellipse(0, cy + 14, 7, 4), lk.paint(dark, 0.55))
+    c.restore()
+    c.restore()
+    # the same low chair-back pad in front
     c.drawPath(rrect(-46, -40, 46, -6, 10), lk.paint(GREY2))
     c.drawPath(rrect(-50, -8, 50, 6, 4), lk.paint(GREY1))
     c.restore()
