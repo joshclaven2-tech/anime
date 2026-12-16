@@ -177,19 +177,41 @@ def clamp(x, lo=0.0, hi=1.0):
     return lo if x < lo else hi if x > hi else x
 
 
+def _smooth(p):
+    return 0.5 - 0.5 * math.cos(math.pi * p)
+
+
 def ease(p, kind="sine"):
+    """Every kind starts AND ends at zero speed (no abrupt starts or stops):
+    sine = symmetric; out = quick start, long gentle landing; in = long gentle start, quick finish;
+    cubic = stronger symmetric; linear = only for things that must move at constant speed."""
     p = clamp(p)
     if kind == "linear":
         return p
-    if kind == "in":        # slow start
-        return 1 - math.cos(p * math.pi / 2)
-    if kind == "out":       # slow end
-        return math.sin(p * math.pi / 2)
+    if kind == "in":
+        return _smooth(p ** 1.6)
+    if kind == "out":
+        return _smooth(p ** 0.62)
     if kind == "cubic":
         return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
     if kind == "hold":
         return 0.0
-    return 0.5 - 0.5 * math.cos(math.pi * p)
+    return _smooth(p)
+
+
+def settle(t, t_end, amp, period=0.55, decay=4.0):
+    """A small overshoot-and-settle after a move ends at t_end: 0 before, then a damped wobble."""
+    if t <= t_end:
+        return 0.0
+    u = t - t_end
+    return amp * math.sin(2 * math.pi * u / period) * math.exp(-decay * u)
+
+
+def wander(t, seed=0.0, speed=1.0):
+    """Smooth idle motion in about -1..1 (sum of incommensurate sines): never quite repeats."""
+    t = t * speed
+    return (0.5 * math.sin(t * 0.73 + seed * 1.7) + 0.3 * math.sin(t * 1.31 + seed * 3.1 + 1.0)
+            + 0.2 * math.sin(t * 2.17 + seed * 5.3 + 2.0))
 
 
 def lerp(a, b, t):
@@ -204,9 +226,36 @@ def ramp(t, t0, t1, kind="sine"):
     return ease((t - t0) / (t1 - t0), kind)
 
 
+def _hermite_tangents(ts, vs, stops):
+    """Monotone cubic (Fritsch-Carlson) tangents: smooth through the keys, never overshooting a key,
+    zero speed at the first / last key and at keys marked 'stop'."""
+    n = len(ts)
+    m = [0.0] * n
+    d = [(vs[i + 1] - vs[i]) / max(1e-9, ts[i + 1] - ts[i]) for i in range(n - 1)]
+    for i in range(1, n - 1):
+        if stops[i] or d[i - 1] * d[i] <= 0:
+            m[i] = 0.0
+        else:
+            w1 = 2 * (ts[i + 1] - ts[i]) + (ts[i] - ts[i - 1])
+            w2 = (ts[i + 1] - ts[i]) + 2 * (ts[i] - ts[i - 1])
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+    return m
+
+
+def _hermite(t, t0, t1, v0, v1, m0, m1):
+    h = t1 - t0
+    u = (t - t0) / h
+    u2, u3 = u * u, u * u * u
+    return ((2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * h * m0
+            + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * h * m1)
+
+
 class Track:
-    """Keyframed values. keys: list of (time, value_dict[, ease]). Each channel interpolates
-    between the nearest keys that define it, so a key only needs the channels that change."""
+    """Keyframed values. keys: list of (time, value_dict[, kind]). Each channel interpolates between
+    the keys that define it with a smooth spline (monotone cubic Hermite): motion flows through
+    in-between keys without kinks, eases in at the first key and out at the last, and never
+    overshoots a key. kind 'stop' = come to rest at this key; 'hold' = jump, no motion.
+    Numbers and tuples of numbers are splined; strings / bools / None switch at the key."""
 
     def __init__(self, keys):
         self.keys = sorted([(k[0], k[1], k[2] if len(k) > 2 else "sine") for k in keys], key=lambda k: k[0])
@@ -214,6 +263,18 @@ class Track:
         for t, d, e in self.keys:
             for ch, v in d.items():
                 self.channels.setdefault(ch, []).append((t, v, e))
+        self._tan = {}
+        for ch, ks in self.channels.items():
+            v0 = ks[0][1]
+            if len(ks) < 2 or isinstance(v0, (str, bool)) or any(k[1] is None for k in ks):
+                continue
+            ts = [k[0] for k in ks]
+            stops = [k[2] == "stop" for k in ks]
+            if isinstance(v0, (tuple, list)):
+                comps = list(zip(*[k[1] for k in ks]))
+                self._tan[ch] = [_hermite_tangents(ts, list(cv), stops) for cv in comps]
+            else:
+                self._tan[ch] = _hermite_tangents(ts, [k[1] for k in ks], stops)
 
     def at(self, t):
         out = {}
@@ -224,12 +285,18 @@ class Track:
             if t >= ks[-1][0]:
                 out[ch] = ks[-1][1]
                 continue
-            for (t0, v0, _), (t1, v1, e1) in zip(ks, ks[1:]):
+            for i in range(len(ks) - 1):
+                (t0, v0, _), (t1, v1, e1) = ks[i], ks[i + 1]
                 if t0 <= t <= t1:
-                    if isinstance(v0, (str, bool)) or v0 is None or v1 is None:
+                    if ch not in self._tan or e1 == "hold":
                         out[ch] = v0 if t < t1 else v1
+                    elif isinstance(v0, (tuple, list)):
+                        tg = self._tan[ch]
+                        out[ch] = tuple(_hermite(t, t0, t1, v0[j], v1[j], tg[j][i], tg[j][i + 1])
+                                        for j in range(len(v0)))
                     else:
-                        out[ch] = lerp(v0, v1, ease((t - t0) / max(1e-9, t1 - t0), e1))
+                        tg = self._tan[ch]
+                        out[ch] = _hermite(t, t0, t1, v0, v1, tg[i], tg[i + 1])
                     break
         return out
 

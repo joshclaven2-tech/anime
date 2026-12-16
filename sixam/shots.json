@@ -28,7 +28,7 @@
   {
    "id": "01",
    "scene": "wake",
-   "duration": 24,
+   "duration": 22,
    "notes": "Black, alarm. Clock close-up, a hand switches it off. Pull back to the bunk and the wall. Hold.",
    "camera": [
     [
@@ -38,52 +38,45 @@
      562
     ],
     [
-     9.4,
+     7.4,
      4.0,
      990,
      562
     ],
     [
-     17.5,
+     15.5,
      1.0,
      960,
      540
     ],
     [
-     24,
+     22,
      1.025,
      960,
      535
     ]
    ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 3.4,
+    "to": 6.6
+   },
    "params": {
-    "black_until": 2.5,
-    "alarm_start": 0.8,
-    "hand_in": 4.4,
-    "press_at": 6.9,
-    "withdraw": 1.4,
+    "black_until": 1.5,
+    "alarm_start": 0.5,
+    "hand_in": 3.5,
+    "press_at": 4.9,
+    "weight": 0.15,
+    "withdraw": 1.2,
     "sleeper": true,
-    "stir_at": 19.0
+    "stir_at": 16.5
    }
   },
   {
    "id": "02a",
    "scene": "desk",
    "duration": 7,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     7,
-     1.035,
-     960,
-     545
-    ]
-   ],
    "params": {
     "action": "type",
     "day": 11,
@@ -93,7 +86,7 @@
   {
    "id": "02b",
    "scene": "wake",
-   "duration": 2.0,
+   "duration": 1.8,
    "camera": [
     [
      0,
@@ -102,33 +95,26 @@
      562
     ]
    ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 1.8
+   },
    "params": {
     "alarm_start": -0.3,
-    "hand_in": 0.2,
-    "press_at": 1.25,
-    "withdraw": 0.6,
+    "hand_in": 0.15,
+    "press_at": 0.7,
+    "weight": 0.0,
+    "withdraw": 0.5,
     "sleeper": true
    },
-   "notes": "montage: alarm off"
+   "notes": "loop 1: brisk"
   },
   {
    "id": "02c",
    "scene": "desk",
    "duration": 3.5,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     3.5,
-     1.0175,
-     960,
-     545
-    ]
-   ],
    "params": {
     "action": "eat",
     "day": 11,
@@ -139,20 +125,6 @@
    "id": "02d",
    "scene": "desk",
    "duration": 2.5,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     2.5,
-     1.0125,
-     960,
-     545
-    ]
-   ],
    "params": {
     "action": "type",
     "day": 11,
@@ -165,26 +137,12 @@
    "duration": 2.5,
    "params": {
     "day": 11
-   },
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     2.5,
-     1.03,
-     960,
-     540
-    ]
-   ]
+   }
   },
   {
    "id": "02f",
    "scene": "wake",
-   "duration": 1.3,
+   "duration": 1.9,
    "camera": [
     [
      0,
@@ -193,89 +151,56 @@
      562
     ]
    ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 1.9
+   },
    "params": {
     "alarm_start": -0.3,
-    "hand_in": 0.05,
-    "press_at": 0.75,
-    "withdraw": 0.4,
+    "hand_in": 0.1,
+    "press_at": 0.95,
+    "weight": 0.5,
+    "withdraw": 0.6,
     "sleeper": true
    },
-   "notes": "montage: alarm off"
+   "notes": "loop 2: slower"
   },
   {
    "id": "02g",
    "scene": "desk",
-   "duration": 2.1,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     2.1,
-     1.0105,
-     960,
-     545
-    ]
-   ],
+   "duration": 2.2,
    "params": {
     "action": "eat",
-    "day": 12,
-    "t0": 31.0
+    "day": 18,
+    "t0": 31.0,
+    "slump": 0.5
    }
   },
   {
    "id": "02h",
    "scene": "desk",
    "duration": 1.5,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     1.5,
-     1.0075,
-     960,
-     545
-    ]
-   ],
    "params": {
     "action": "type",
-    "day": 12,
-    "t0": 40.0
+    "day": 18,
+    "t0": 40.0,
+    "slump": 0.5
    }
   },
   {
    "id": "02i",
    "scene": "calendar",
-   "duration": 1.5,
+   "duration": 1.6,
    "params": {
-    "day": 12
-   },
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     1.5,
-     1.03,
-     960,
-     540
-    ]
-   ]
+    "day": 18
+   }
   },
   {
    "id": "02j",
    "scene": "wake",
-   "duration": 0.8,
+   "duration": 2.6,
    "camera": [
     [
      0,
@@ -284,89 +209,65 @@
      562
     ]
    ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 2.6
+   },
    "params": {
     "alarm_start": -0.3,
     "hand_in": 0.0,
-    "press_at": 0.45,
-    "withdraw": 0.3,
+    "press_at": 1.5,
+    "weight": 1.0,
+    "withdraw": 0.8,
     "sleeper": true
    },
-   "notes": "montage: alarm off"
+   "notes": "loop 3: slow, heavy hand"
   },
   {
    "id": "02k",
    "scene": "desk",
-   "duration": 1.3,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     1.3,
-     1.0065,
-     960,
-     545
-    ]
-   ],
+   "duration": 1.6,
    "params": {
     "action": "eat",
-    "day": 13,
-    "t0": 51.0
+    "day": 26,
+    "t0": 51.0,
+    "slump": 1.0,
+    "prop": true
    }
   },
   {
    "id": "02l",
    "scene": "desk",
-   "duration": 0.9,
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     0.9,
-     1.0045,
-     960,
-     545
-    ]
-   ],
+   "duration": 1.1,
    "params": {
     "action": "type",
-    "day": 13,
-    "t0": 60.0
+    "day": 26,
+    "t0": 60.0,
+    "slump": 1.0,
+    "prop": true
    }
   },
   {
    "id": "02m",
    "scene": "calendar",
-   "duration": 0.9,
+   "duration": 1.1,
    "params": {
-    "day": 13
-   },
-   "camera": [
-    [
-     0,
-     1.0,
-     960,
-     540
-    ],
-    [
-     0.9,
-     1.03,
-     960,
-     540
-    ]
-   ]
+    "day": 26
+   }
   },
   {
    "id": "03a",
    "scene": "desk",
    "duration": 7,
+   "params": {
+    "action": "alert",
+    "day": 27,
+    "t0": 70.0,
+    "alert_at": 2.0,
+    "slump": 0.3
+   },
    "camera": [
     [
      0,
@@ -381,12 +282,6 @@
      560
     ]
    ],
-   "params": {
-    "action": "alert",
-    "day": 14,
-    "t0": 70.0,
-    "alert_at": 2.0
-   },
    "notes": "Typing; the centre screen flashes red. He stops."
   },
   {
@@ -412,7 +307,16 @@
   {
    "id": "03c",
    "scene": "desk",
-   "duration": 4.5,
+   "duration": 7.5,
+   "params": {
+    "action": "pushback",
+    "day": 27,
+    "t0": 82.0,
+    "push_at": 0.8,
+    "glance": 3.0,
+    "rise": 5.6,
+    "alert_at": 0.0
+   },
    "camera": [
     [
      0,
@@ -421,20 +325,13 @@
      540
     ],
     [
-     4.5,
-     1.0225,
+     7.5,
+     1.02,
      960,
-     545
+     530
     ]
    ],
-   "params": {
-    "action": "pushback",
-    "day": 14,
-    "t0": 82.0,
-    "push_at": 0.8,
-    "alert_at": 0.0
-   },
-   "notes": "He pushes back from the desk."
+   "notes": "He pushes back, glances toward the pictures for a beat, then rises."
   },
   {
    "id": "04a",
@@ -487,28 +384,14 @@
    "id": "04c",
    "scene": "suit_fold",
    "duration": 6,
-   "camera": [
-    [
-     0,
-     2.4,
-     1320,
-     420
-    ],
-    [
-     6,
-     2.48,
-     1318,
-     430
-    ]
-   ],
    "params": {
     "fold1": [
-     0.8,
+     0.9,
      2.3
     ],
     "fold2": [
      3.0,
-     4.5
+     4.4
     ]
    },
    "notes": "Close: he folds it twice."
@@ -552,9 +435,9 @@
    "notes": "He takes the helmet and puts it on."
   },
   {
-   "id": "05",
+   "id": "05a",
    "scene": "airlock",
-   "duration": 12,
+   "duration": 4.6,
    "camera": [
     [
      0,
@@ -563,31 +446,66 @@
      540
     ],
     [
-     12,
-     1.05,
+     4.6,
+     1.02,
      960,
-     520
+     535
     ]
    ],
    "params": {
-    "pat_at": 3.0,
+    "pat_at": 3.7
+   },
+   "notes": "Red light. He lifts his hand to the pocket..."
+  },
+  {
+   "id": "05b",
+   "scene": "pat_closeup",
+   "duration": 2.6,
+   "params": {
+    "pat": 0.8,
+    "t0": 4.6
+   },
+   "notes": "...close: the glove pats the pocket once."
+  },
+  {
+   "id": "05c",
+   "scene": "airlock",
+   "duration": 8.0,
+   "camera": [
+    [
+     0,
+     1.02,
+     960,
+     535
+    ],
+    [
+     8,
+     1.06,
+     960,
+     515
+    ]
+   ],
+   "params": {
+    "t0": 7.2,
+    "hand_up": 1.0,
+    "lower_at": 0.2,
     "open": [
-     6.0,
-     9.0
+     2.0,
+     5.0
     ],
     "drift": [
-     8.5,
-     12.0
+     4.5,
+     8.0
     ]
    },
-   "notes": "Red light. He pats the pocket once. The outer door opens onto black."
+   "notes": "The outer door opens onto black."
   }
  ],
  "sounds": [
   {
    "file": "music/score.wav",
    "shot": "01",
-   "at": 2.5,
+   "at": 1.5,
    "gain_db": -6,
    "fade_in": 6,
    "note": "the score, if you add one"
@@ -596,8 +514,8 @@
    "file": "sfx/alarm.wav",
    "generate": "alarm",
    "shot": "01",
-   "at": 0.8,
-   "until": 6.9,
+   "at": 0.5,
+   "until": 4.9,
    "loop": true,
    "gain_db": -1
   },
@@ -605,8 +523,8 @@
    "file": "sfx/alarm.wav",
    "generate": "alarm",
    "shot": "02b",
-   "at": 0.0,
-   "until": 1.25,
+   "at": 0,
+   "until": 0.7,
    "loop": true,
    "gain_db": -3
   },
@@ -614,8 +532,8 @@
    "file": "sfx/alarm.wav",
    "generate": "alarm",
    "shot": "02f",
-   "at": 0.0,
-   "until": 0.75,
+   "at": 0,
+   "until": 0.95,
    "loop": true,
    "gain_db": -4
   },
@@ -623,17 +541,17 @@
    "file": "sfx/alarm.wav",
    "generate": "alarm",
    "shot": "02j",
-   "at": 0.0,
-   "until": 0.45,
+   "at": 0,
+   "until": 1.5,
    "loop": true,
    "gain_db": -5
   },
   {
    "file": "sfx/hum.wav",
    "shot": "01",
-   "at": 2.5,
-   "until_shot": "05",
-   "until": 12,
+   "at": 1.5,
+   "until_shot": "05c",
+   "until": 8,
    "loop": true,
    "gain_db": -18,
    "fade_in": 2,
@@ -642,7 +560,7 @@
   {
    "file": "sfx/typing.wav",
    "shot": "02a",
-   "at": 0.5,
+   "at": 0.0,
    "until": 7,
    "loop": true,
    "gain_db": -12
@@ -667,7 +585,7 @@
    "file": "sfx/typing.wav",
    "shot": "02l",
    "at": 0.0,
-   "until": 0.9,
+   "until": 1.1,
    "loop": true,
    "gain_db": -12
   },
@@ -684,7 +602,7 @@
    "shot": "03a",
    "at": 2.0,
    "until_shot": "03c",
-   "until": 4.5,
+   "until": 7.5,
    "loop": true,
    "gain_db": -10,
    "fade_out": 1
@@ -698,7 +616,7 @@
   {
    "file": "sfx/paper.wav",
    "shot": "04c",
-   "at": 0.8,
+   "at": 0.9,
    "gain_db": -8
   },
   {
@@ -711,16 +629,16 @@
    "file": "breathing.wav",
    "shot": "04e",
    "at": 4.5,
-   "until_shot": "05",
-   "until": 12,
+   "until_shot": "05c",
+   "until": 8,
    "loop": true,
    "gain_db": -10,
    "fade_in": 1
   },
   {
    "file": "sfx/airlock.wav",
-   "shot": "05",
-   "at": 6.0,
+   "shot": "05c",
+   "at": 2.0,
    "gain_db": -6
   }
  ]

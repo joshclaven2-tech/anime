@@ -86,7 +86,7 @@ def draw_wall(c, bare=False, t=0.0, desat_amt=0.0, kid_gone=False, pics_alpha=1.
             draw_picture(c, name, x, y, h, ang, a=pics_alpha, look_desat=desat_amt)
 
 
-def draw_bunk(c, x0=560, x1=1360, y=700):
+def draw_bunk(c, x0=560, x1=1360, y=800):
     """A wall bunk: a padded shelf with a lip, straps, a small reading light."""
     c.drawPath(rrect(x0 - 20, y - 6, x1 + 20, y + 150, 16), fill(GREY1))
     c.drawPath(rrect(x0, y - 20, x1, y + 6, 10), fill(GREY2))
@@ -404,3 +404,54 @@ def draw_folding_paper(c, cx, cy, h, f1=0.0, f2=0.0, img=None, angle=0.0, a=1.0,
         c.drawRect(skia.Rect(-1, -hh, 1, 0 if k2 < 0 else hh * k2), fill((0, 0, 0), 0.22 * a))
     c.restore()
     return w
+
+
+def dim_light(c, w=1920, h=1080, key=(960, 500), radius=700, dark=0.45, hi=0.10, tint=None, tint_a=0.0):
+    """Light a close-up like the dim station: everything sinks into soft shadow (darker toward the
+    bottom and edges), with one gentle pool of light at `key`. tint: an extra coloured wash (red alarm)."""
+    c.drawRect(skia.Rect(-2000, -2000, w + 2000, h + 2000), fill((0.0, 0.0, 0.02), dark))
+    sh = skia.Paint(AntiAlias=True)
+    sh.setShader(skia.GradientShader.MakeLinear([skia.Point(0, h * 0.35), skia.Point(0, h * 1.05)],
+                                                [skia.Color4f(0, 0, 0, 0), skia.Color4f(0, 0, 0.02, 0.35)]))
+    c.drawRect(skia.Rect(-2000, -2000, w + 2000, h + 2000), sh)
+    p = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(*key), radius,
+                                               [skia.Color4f(0.85, 0.87, 0.9, hi), skia.Color4f(0.85, 0.87, 0.9, 0)]))
+    c.drawRect(skia.Rect(-2000, -2000, w + 2000, h + 2000), p)
+    if tint is not None and tint_a > 0:
+        q = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen)
+        q.setColor4f(skia.Color4f(tint[0], tint[1], tint[2], tint_a))
+        c.drawRect(skia.Rect(-2000, -2000, w + 2000, h + 2000), q)
+
+
+def draw_suit_chest_front(c, breath=0.0, k=0.62):
+    """His suited upper body from the front, head out of frame above (a medium shot for the
+    hands close-ups). k scales the body: 0.62 shows both shoulders and the upper arms."""
+    from .palette import PATCH, SUIT_DARK
+    c.drawRect(skia.Rect(-2000, -2000, 4000, 4000), fill(CHAR1))
+    c.drawCircle(960, 300, 1100, radial_gradient((960, 300), 1100, [(0, GREY1, 0.45), (1, GREY1, 0.0)]))
+    c.save()
+    c.translate(960, -40)
+    c.scale(k, k)
+    c.translate(-960, 0)
+    b = breath
+    # upper arms hanging at his sides (behind the torso edge), elbows bent forward
+    for side in (-1, 1):
+        x0 = 960 + side * 760
+        c.drawPath(rrect(x0 - 150, 250 + b, x0 + 150, 1500, 140), fill(SUIT_SHADE))
+    c.drawPath(rrect(130, 60 + b, 1790, 2200, 300), fill(SUIT))
+    c.drawPath(rrect(700, -80 + b, 1220, 110 + b, 70), fill(SUIT_SHADE))                     # neck ring
+    c.drawPath(rrect(820, 300 + b, 1100, 430 + b, 20), fill(SUIT_SHADE))                     # chest unit
+    for i in range(3):
+        c.drawCircle(880 + i * 80, 365 + b, 16, fill(SUIT_DARK))
+    c.drawPath(rrect(360, 1120 + b, 1560, 1190 + b, 20), fill(SUIT_SHADE))                   # waist ring
+    # chest pocket on his left (screen right) + the orange patch
+    c.drawPath(rrect(1260, 300 + b, 1520, 560 + b, 18), fill(SUIT_SHADE))
+    c.drawPath(rrect(1252, 290 + b, 1528, 340 + b, 14), fill(mix(SUIT_SHADE, (0, 0, 0), 0.08)))
+    c.drawPath(rrect(1290, 360 + b, 1342, 412 + b, 4), fill(PATCH))
+    c.restore()
+
+
+def chest_point(x, y, k=0.62):
+    """A point given in draw_suit_chest_front's unscaled coordinates -> stage coordinates."""
+    return 960 + (x - 960) * k, -40 + y * k

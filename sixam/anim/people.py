@@ -68,8 +68,13 @@ def curly_hair(cx, cy, rx, ry, seed=1, back=True, n=15):
 # --------------------------------------------------------------------------
 
 def draw_crew_back_seated(c, x, y, s, p=None, look=None, skeleton=False):
-    """(x, y) = middle of the chair seat. p: breath (-1..1), lean (forward slump 0..1),
-    tilt (deg, sideways), head (deg), head_drop (0..1), arm_l / arm_r (typing, 0..1 elbow lift)."""
+    """At the desk, from behind. (x, y) = middle of the chair seat. p:
+    breath (-1..1), lean (forward slump; negative = leaning back), tilt (deg, whole upper body),
+    head (deg), head_drop (0..1, negative lifts), turn (-1..1: head turns left/right, seen from behind),
+    arm_l / arm_r (0..1 elbow lift while typing),
+    hand_l / hand_r ((x, y) in seat-local units): bring that forearm + hand up to this point,
+    hold_r (fn(c, x, y)): draws an object held in the right hand (behind the fingers),
+    body_dy (local units, negative = rising out of the chair)."""
     if skeleton:
         return draw_skeleton_back_seated(c, x, y, s, p, look)
     p = p or {}
@@ -79,57 +84,65 @@ def draw_crew_back_seated(c, x, y, s, p=None, look=None, skeleton=False):
     c.save()
     c.translate(x, y)
     c.scale(s, s)
-    # chair base + post (behind him, we see them under the seat)
+    # chair base + post
     c.drawPath(union(rrect(-8, 0, 8, 70, 3), rrect(-60, 66, 60, 76, 4)), lk.paint(GREY1))
     c.save()
+    c.translate(0, p.get("body_dy", 0.0))
     c.rotate(p.get("tilt", 0.0))
     sh = -102 + 18 * lean + 1.5 * br            # shoulder height: slumps lower when leaning forward
     w_sh = 50 + 1.0 * br
-    cloth = CLOTH_FADED if skeleton else CLOTH
-    # upper arms (behind the torso edges)
+    cloth = CLOTH
+    elbows = {}
     for side, key in ((-1, "arm_l"), (1, "arm_r")):
         e = p.get(key, 0.0)
-        ex, ey = side * (58 + 6 * e), sh + 62 - 8 * e
-        if skeleton:
-            c.drawPath(union(poly([(side * (w_sh - 8), sh + 6), (side * (w_sh + 2), sh + 8), (side * (w_sh + 6), sh + 36),
-                                   (side * (w_sh - 10), sh + 34)], smooth=0.3)), lk.paint(cloth))
-            bone = transformed(capsule(math.hypot(ex - side * w_sh, ey - sh - 30) + 2, 7, 6), side * (w_sh - 2), sh + 30,
-                               math.degrees(math.atan2(-(ex - side * (w_sh - 2)), ey - sh - 30)))
-            c.drawPath(bone, lk.paint(BONE_SHADE))
+        hk = "hand_l" if side < 0 else "hand_r"
+        if p.get(hk) is not None:
+            # arm raised: the elbow swings out and up toward the hand
+            hx, hy = p[hk]
+            ex = side * (62 + 4 * abs(hx - side * 60) / 60.0)
+            ey = (sh + 50 + hy) / 2 + 22
         else:
-            L = math.hypot(ex - side * (w_sh - 4), ey - sh - 8)
-            ang = math.degrees(math.atan2(-(ex - side * (w_sh - 4)), ey - sh - 8))
-            c.drawPath(transformed(capsule(L, 26, 20), side * (w_sh - 4), sh + 8, ang), lk.paint(cloth, 1.0))
-    # torso (back of the jumpsuit)
+            ex, ey = side * (58 + 6 * e), sh + 62 - 8 * e
+        elbows[side] = (ex, ey)
+        L = math.hypot(ex - side * (w_sh - 4), ey - sh - 8)
+        ang = math.degrees(math.atan2(-(ex - side * (w_sh - 4)), ey - sh - 8))
+        c.drawPath(transformed(capsule(L, 26, 20), side * (w_sh - 4), sh + 8, ang), lk.paint(cloth))
     torso = poly([(-34, 0), (34, 0), (40, -30), (w_sh + 2, sh + 20), (w_sh - 6, sh), (16, sh - 8),
                   (-16, sh - 8), (-w_sh + 6, sh), (-w_sh - 2, sh + 20), (-40, -30)], smooth=0.35)
     c.drawPath(torso, lk.paint(cloth))
-    if skeleton:
-        # the shirt hangs loose on bone: a sag, a tear, the spine pressing through
-        c.drawPath(poly([(-6, sh + 4), (6, sh + 4), (4, -10), (-4, -10)], smooth=0.4), lk.paint(mix(cloth, (0, 0, 0), 0.25)))
-        c.drawPath(poly([(18, -40), (30, -34), (24, -22)], smooth=0.2), lk.paint(mix(cloth, (0, 0, 0), 0.4)))
-    else:
-        # a seam down the back and a little shadow at the waist: quiet detail
-        c.drawPath(rrect(-1.5, sh + 6, 1.5, -6, 1), lk.paint(mix(cloth, (0, 0, 0), 0.18)))
+    c.drawPath(rrect(-1.5, sh + 6, 1.5, -6, 1), lk.paint(mix(cloth, (0, 0, 0), 0.18)))
+    # raised forearms + hands (in front of the body, behind the head)
+    for side in (-1, 1):
+        hk = "hand_l" if side < 0 else "hand_r"
+        if p.get(hk) is None:
+            continue
+        hx, hy = p[hk]
+        ex, ey = elbows[side]
+        L = math.hypot(hx - ex, hy - ey)
+        ang = math.degrees(math.atan2(-(hx - ex), hy - ey))
+        c.drawPath(union(circle(ex, ey, 11), transformed(capsule(max(1.0, L - 8), 20, 16), ex, ey, ang)), lk.paint(cloth))
+        if side > 0 and p.get("hold_r"):
+            p["hold_r"](c, hx, hy)
+        c.drawPath(union(ellipse(hx, hy, 11, 13), ellipse(hx - side * 7, hy - 8, 5, 9)), lk.paint(SKIN))
     # head
     hd = p.get("head", 0.0)
     drop = p.get("head_drop", 0.0)
+    turn = p.get("turn", 0.0)
     c.save()
     c.translate(0, sh - 4 + 30 * drop)
     c.rotate(hd)
-    if skeleton:
-        c.drawPath(union(rrect(-6, -26, 6, 6, 3), rrect(-8, -16, 8, -10, 2), rrect(-8, -6, 8, -1, 2)), lk.paint(BONE_SHADE))
-        skull = union(ellipse(0, -52 + 12 * drop, 24, 27 - 6 * drop), ellipse(0, -34 + 12 * drop, 17, 10))
-        c.drawPath(skull, lk.paint(BONE))
-        # back of the skull: the seam (lambdoid) as a faint darker line
-        c.drawPath(poly([(-16, -56), (0, -66), (16, -56), (0, -62)], smooth=0.3), lk.paint(BONE_SHADE))
-    else:
-        c.drawPath(rrect(-10, -24, 10, 8, 6), lk.paint(SKIN))                         # neck
-        c.drawPath(union(ellipse(-23, -44, 5, 8), ellipse(23, -44, 5, 8)), lk.paint(SKIN))   # ears
-        c.drawPath(curly_hair(0, -52, 25, 28, seed=3), lk.paint(HAIR))
+    c.drawPath(rrect(-10, -24, 10, 8, 6), lk.paint(SKIN))                                  # neck
+    # ears: turning the head shows more of one ear and hides the other
+    er, el = 5 * (1 - 0.8 * max(0.0, -turn)), 5 * (1 + 0.6 * max(0.0, turn))
+    c.drawPath(union(ellipse(-23 + 9 * turn, -44, el, 8), ellipse(23 + 9 * turn, -44, er, 8)), lk.paint(SKIN))
+    if abs(turn) > 0.2:
+        # a sliver of cheek and jaw shows past the hair on the side he turns toward
+        sd = -1 if turn < 0 else 1
+        c.drawPath(ellipse(sd * 18 + 6 * turn, -34, 7 * abs(turn), 13), lk.paint(SKIN))
+    c.drawPath(curly_hair(9 * turn, -52, 25 - 2 * abs(turn), 28, seed=3), lk.paint(HAIR))
     c.restore()
     c.restore()
-    # chair back: a low pad across the small of his back (in front of us)
+    # chair back pad (in front of us)
     c.drawPath(rrect(-46, -40, 46, -6, 10), lk.paint(GREY2))
     c.drawPath(rrect(-50, -8, 50, 6, 4), lk.paint(GREY1))
     c.restore()
@@ -542,7 +555,7 @@ def draw_pocket_closeup(c, cx, cy, size, mode="glove", press=0.0, look=None, dra
     # the folded drawing, standing up out of the pocket behind the flap
     if corner > 0.01:
         c.save()
-        c.translate(-40, -170 - 120 * corner)
+        c.translate(-40, -136 - 120 * corner)
         c.rotate(-7)
         paper = skia.Rect(-120, -60, 120, 200)
         c.drawRect(paper, lk.paint(hexc("#e9e6df")))

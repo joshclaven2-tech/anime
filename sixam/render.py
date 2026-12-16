@@ -52,8 +52,15 @@ class Shot:
         self.end = start + self.duration
         self.params = dict(d.get("params", {}))
         self.params.setdefault("dur", self.duration)
-        cam = d.get("camera")
+        cam = [list(k) for k in d.get("camera", [])]
+        # every shot gets at least a gentle eased drift (a slow push of ~1.5%)
+        if not cam:
+            cam = [[0, 1.0, 960, 540], [self.duration, 1.018, 960, 540]]
+        elif len(cam) == 1:
+            k = cam[0]
+            cam = [k, [self.duration, k[1] * 1.015, k[2], k[3]]]
         self.cam = None
+        self.blur = d.get("blur")         # {"samples": 5, "shutter": 0.5, "from": t0, "to": t1}
         if cam:
             # [time, zoom, centre_x, centre_y, (ease)]  in stage pixels (1920x1080)
             self.cam = Track([(k[0], {"z": k[1], "x": k[2], "y": k[3]}, k[4] if len(k) > 4 else "sine") for k in cam])
@@ -129,7 +136,36 @@ class Renderer:
         self.font = None
 
     def frame(self, t):
+        """One finished frame (uint8 RGB). Fast-moving shots are motion-blurred by averaging a few
+        sub-frames spread across the shutter interval."""
         s = shot_at(self.shots, t)
+        lt = t - s.start
+        b = s.blur
+        if b and b.get("from", 0.0) <= lt <= b.get("to", 1e9):
+            n = int(b.get("samples", 5))
+            sh = float(b.get("shutter", 0.5)) / self.fps
+            acc = None
+            for k in range(n):
+                tt = t + ((k + 0.5) / n - 0.5) * sh
+                tt = min(max(tt, s.start), s.end - 1e-4)
+                f = self.draw(tt, s)
+                acc = f if acc is None else acc + f
+            f = acc * (1.0 / n)
+        else:
+            f = self.draw(t, s)
+        if self.vig_amt:
+            f *= self.vig
+        if self.grain:
+            fi = int(round(t * self.fps))
+            f += self.grain[(fi * 5 + fi // 7) % len(self.grain)] * self.grain_amt
+        out = (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
+        if self.burn_in:
+            out = self._burn(out, s, lt, t)
+        return out
+
+    def draw(self, t, s):
+        """Draw the stage at time t (float RGB, 0..1). Positions are never rounded: skia draws with
+        sub-pixel anti-aliasing, so slow moves and camera drifts glide instead of stepping."""
         lt = t - s.start
         c = self.surface.getCanvas()
         c.clear(skia.Color4f(0, 0, 0, 1))
@@ -153,16 +189,7 @@ class Renderer:
             c.drawRect(skia.Rect(0, 0, STAGE_W, STAGE_H), p)
         c.restore()
         arr = self.surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3]
-        f = arr.astype(np.float32) * (1 / 255.0)
-        if self.vig_amt:
-            f *= self.vig
-        if self.grain:
-            fi = int(round(t * self.fps))
-            f += self.grain[(fi * 5 + fi // 7) % len(self.grain)] * self.grain_amt
-        out = (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
-        if self.burn_in:
-            out = self._burn(out, s, lt, t)
-        return out
+        return arr.astype(np.float32) * (1 / 255.0)
 
     def _burn(self, out, s, lt, t):
         im = Image.fromarray(out)
