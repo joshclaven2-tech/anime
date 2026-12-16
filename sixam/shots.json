@@ -1,0 +1,1009 @@
+{
+ "_readme": "06:00 - edit timings here. duration = seconds. camera = list of [time, zoom, centre x, centre y] in 1920x1080 stage pixels (zoom 1 = whole stage). params = per-scene knobs (see anim/scenes.py docstrings). sounds: file is under audio/; missing files are silence; 'generate': 'alarm' makes a beep if alarm.wav is missing. 'skip': true on a shot leaves it out.",
+ "title": "06:00",
+ "output_name": "sixam",
+ "fps": 24,
+ "modes": {
+  "preview": {
+   "width": 1280,
+   "height": 720,
+   "crf": 26,
+   "burn_in": true
+  },
+  "final": {
+   "width": 1920,
+   "height": 1080,
+   "crf": 18,
+   "burn_in": false
+  }
+ },
+ "x264_preset": "veryfast",
+ "audio_bitrate": "192k",
+ "audio_dir": "audio",
+ "look": {
+  "grain": 0.012,
+  "vignette": 0.22
+ },
+ "shots": [
+  {
+   "id": "01",
+   "scene": "wake",
+   "duration": 22,
+   "notes": "Black, alarm. Clock close-up, a hand switches it off. Pull back to the bunk and the wall. Hold.",
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ],
+    [
+     7.4,
+     4.0,
+     990,
+     562
+    ],
+    [
+     15.5,
+     1.0,
+     960,
+     540
+    ],
+    [
+     22,
+     1.025,
+     960,
+     535
+    ]
+   ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 3.4,
+    "to": 6.6
+   },
+   "params": {
+    "black_until": 1.5,
+    "alarm_start": 0.5,
+    "hand_in": 3.5,
+    "press_at": 4.9,
+    "weight": 0.15,
+    "withdraw": 1.2,
+    "sleeper": true,
+    "stir_at": 16.5
+   }
+  },
+  {
+   "id": "02a",
+   "scene": "desk",
+   "duration": 7,
+   "params": {
+    "action": "type",
+    "day": 11,
+    "t0": 3.0
+   }
+  },
+  {
+   "id": "02b",
+   "scene": "wake",
+   "duration": 1.8,
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ]
+   ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 1.8
+   },
+   "params": {
+    "alarm_start": -0.3,
+    "hand_in": 0.15,
+    "press_at": 0.7,
+    "weight": 0.0,
+    "withdraw": 0.5,
+    "sleeper": true
+   },
+   "notes": "loop 1: brisk"
+  },
+  {
+   "id": "02c",
+   "scene": "desk",
+   "duration": 3.5,
+   "params": {
+    "action": "eat",
+    "day": 11,
+    "t0": 10.0
+   }
+  },
+  {
+   "id": "02d",
+   "scene": "desk",
+   "duration": 2.5,
+   "params": {
+    "action": "type",
+    "day": 11,
+    "t0": 20.0
+   }
+  },
+  {
+   "id": "02e",
+   "scene": "calendar",
+   "duration": 2.5,
+   "params": {
+    "day": 11
+   }
+  },
+  {
+   "id": "02f",
+   "scene": "wake",
+   "duration": 1.9,
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ]
+   ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 1.9
+   },
+   "params": {
+    "alarm_start": -0.3,
+    "hand_in": 0.1,
+    "press_at": 0.95,
+    "weight": 0.5,
+    "withdraw": 0.6,
+    "sleeper": true
+   },
+   "notes": "loop 2: slower"
+  },
+  {
+   "id": "02g",
+   "scene": "desk",
+   "duration": 2.2,
+   "params": {
+    "action": "eat",
+    "day": 18,
+    "t0": 31.0,
+    "slump": 0.5
+   }
+  },
+  {
+   "id": "02h",
+   "scene": "desk",
+   "duration": 1.5,
+   "params": {
+    "action": "type",
+    "day": 18,
+    "t0": 40.0,
+    "slump": 0.5
+   }
+  },
+  {
+   "id": "02i",
+   "scene": "calendar",
+   "duration": 1.6,
+   "params": {
+    "day": 18
+   }
+  },
+  {
+   "id": "02j",
+   "scene": "wake",
+   "duration": 2.6,
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ]
+   ],
+   "blur": {
+    "samples": 5,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 2.6
+   },
+   "params": {
+    "alarm_start": -0.3,
+    "hand_in": 0.0,
+    "press_at": 1.5,
+    "weight": 1.0,
+    "withdraw": 0.8,
+    "sleeper": true
+   },
+   "notes": "loop 3: slow, heavy hand"
+  },
+  {
+   "id": "02k",
+   "scene": "desk",
+   "duration": 1.6,
+   "params": {
+    "action": "eat",
+    "day": 26,
+    "t0": 51.0,
+    "slump": 1.0,
+    "prop": true
+   }
+  },
+  {
+   "id": "02l",
+   "scene": "desk",
+   "duration": 1.1,
+   "params": {
+    "action": "type",
+    "day": 26,
+    "t0": 60.0,
+    "slump": 1.0,
+    "prop": true
+   }
+  },
+  {
+   "id": "02m",
+   "scene": "calendar",
+   "duration": 1.1,
+   "params": {
+    "day": 26
+   }
+  },
+  {
+   "id": "03a",
+   "scene": "desk",
+   "duration": 7,
+   "params": {
+    "action": "alert",
+    "day": 27,
+    "t0": 70.0,
+    "alert_at": 2.0,
+    "slump": 0.3
+   },
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     7,
+     1.06,
+     960,
+     560
+    ]
+   ],
+   "notes": "Typing; the centre screen flashes red. He stops."
+  },
+  {
+   "id": "03b",
+   "scene": "alert_insert",
+   "duration": 3.5,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     3.5,
+     1.04,
+     960,
+     540
+    ]
+   ],
+   "notes": "Full-screen ALERT - MAINTENANCE NEEDED"
+  },
+  {
+   "id": "03c",
+   "scene": "desk",
+   "duration": 7.5,
+   "params": {
+    "action": "pushback",
+    "day": 27,
+    "t0": 82.0,
+    "push_at": 0.8,
+    "glance": 3.0,
+    "rise": 5.6,
+    "alert_at": 0.0
+   },
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     7.5,
+     1.02,
+     960,
+     530
+    ]
+   ],
+   "notes": "He pushes back, glances toward the pictures for a beat, then rises."
+  },
+  {
+   "id": "04a",
+   "scene": "suit_reach",
+   "duration": 8,
+   "camera": [
+    [
+     0,
+     1.6,
+     1250,
+     480
+    ],
+    [
+     8,
+     1.66,
+     1270,
+     465
+    ]
+   ],
+   "params": {
+    "rise_from": 2.2,
+    "rise_to": 4.0
+   },
+   "notes": "Suited, helmet off, by the wall. He rises and reaches for the drawing."
+  },
+  {
+   "id": "04b",
+   "scene": "suit_unpin",
+   "duration": 3.5,
+   "camera": [
+    [
+     0,
+     3.2,
+     1345,
+     335
+    ],
+    [
+     3.5,
+     3.3,
+     1340,
+     340
+    ]
+   ],
+   "params": {
+    "pull_at": 1.4
+   },
+   "notes": "Close: he unpins the drawing."
+  },
+  {
+   "id": "04c",
+   "scene": "suit_fold",
+   "duration": 6,
+   "params": {
+    "fold1": [
+     0.9,
+     2.3
+    ],
+    "fold2": [
+     3.0,
+     4.4
+    ]
+   },
+   "notes": "Close: he folds it twice."
+  },
+  {
+   "id": "04d",
+   "scene": "suit_pocket",
+   "duration": 4.5,
+   "params": {
+    "slide": [
+     0.4,
+     2.2
+    ],
+    "away": 3.0
+   },
+   "notes": "Close: into the chest pocket."
+  },
+  {
+   "id": "04e",
+   "scene": "suit_helmet",
+   "duration": 7,
+   "camera": [
+    [
+     0,
+     1.6,
+     1270,
+     480
+    ],
+    [
+     7,
+     1.64,
+     1275,
+     470
+    ]
+   ],
+   "params": {
+    "grab": 1.3,
+    "raise": 2.9,
+    "on": 4.5
+   },
+   "notes": "He takes the helmet and puts it on."
+  },
+  {
+   "id": "05a",
+   "scene": "airlock",
+   "duration": 4.6,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     4.6,
+     1.02,
+     960,
+     535
+    ]
+   ],
+   "params": {
+    "pat_at": 3.7
+   },
+   "notes": "Red light. He lifts his hand to the pocket..."
+  },
+  {
+   "id": "05b",
+   "scene": "pat_closeup",
+   "duration": 2.6,
+   "params": {
+    "pat": 0.8,
+    "t0": 4.6
+   },
+   "notes": "...close: the glove pats the pocket once."
+  },
+  {
+   "id": "05c",
+   "scene": "airlock",
+   "duration": 8.0,
+   "camera": [
+    [
+     0,
+     1.02,
+     960,
+     535
+    ],
+    [
+     8,
+     1.06,
+     960,
+     515
+    ]
+   ],
+   "params": {
+    "t0": 7.2,
+    "hand_up": 1.0,
+    "lower_at": 0.2,
+    "open": [
+     2.0,
+     5.0
+    ],
+    "drift": [
+     4.5,
+     8.0
+    ]
+   },
+   "notes": "The outer door opens onto black."
+  },
+  {
+   "id": "06a",
+   "scene": "ext_wide",
+   "duration": 12.5,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     12.5,
+     1.035,
+     930,
+     545
+    ]
+   ],
+   "params": {
+    "T0": 0,
+    "climb": true,
+    "from_x": 250,
+    "to_x": 726,
+    "glide": [
+     0,
+     11.8
+    ],
+    "stroke": 2.0,
+    "panel": 0.0
+   },
+   "notes": "Wide: truss, Sun, Moon, huge Earth. He moves hand over hand along the beam, tethered."
+  },
+  {
+   "id": "06b",
+   "scene": "ext_wide",
+   "duration": 9.5,
+   "camera": [
+    [
+     0,
+     2.7,
+     774.0,
+     598
+    ],
+    [
+     9.5,
+     2.85,
+     784.0,
+     600
+    ]
+   ],
+   "params": {
+    "T0": 12.5,
+    "from_x": 726,
+    "to_x": 726,
+    "work": [
+     1.4,
+     7.2
+    ],
+    "panel_fix": [
+     6.0,
+     6.8
+    ]
+   },
+   "notes": "Closer: he works on the panel; its light goes from red to green."
+  },
+  {
+   "id": "07a",
+   "scene": "look_earth",
+   "duration": 9.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     9.0,
+     1.1,
+     900,
+     590
+    ]
+   ],
+   "params": {
+    "T0": 22.0,
+    "chest_at": 4.2
+   },
+   "notes": "From behind, tiny, he looks at Earth; his hand goes to his chest."
+  },
+  {
+   "id": "07b",
+   "scene": "pocket_earth",
+   "duration": 6.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     6,
+     1.05,
+     960,
+     550
+    ]
+   ],
+   "params": {
+    "T0": 31.0
+   },
+   "notes": "Close-up: the glove resting on the pocket."
+  },
+  {
+   "id": "08a",
+   "scene": "ext_wide",
+   "duration": 5.9,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     5.9,
+     1.03,
+     940,
+     545
+    ]
+   ],
+   "blur": {
+    "samples": 6,
+    "shutter": 0.5,
+    "from": 2.0,
+    "to": 5.9
+   },
+   "params": {
+    "T0": 37.0,
+    "from_x": 726,
+    "to_x": 726,
+    "panel": 1.0,
+    "chest": 1.0,
+    "look": -6,
+    "asteroid": [
+     2.3,
+     5.6
+    ],
+    "rigid_at": 3.0
+   },
+   "notes": "Same wide: the asteroid slides in fast from the left; he goes rigid."
+  },
+  {
+   "id": "09a",
+   "scene": "impact",
+   "duration": 11.0,
+   "camera": [
+    [
+     0,
+     1.1,
+     1040,
+     560
+    ],
+    [
+     1.5,
+     1.08,
+     1050,
+     560
+    ],
+    [
+     11.0,
+     0.95,
+     1020,
+     545
+    ]
+   ],
+   "blur": {
+    "samples": 6,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 12
+   },
+   "params": {
+    "T0": 42.9,
+    "contact": 0.9,
+    "speed": 900
+   },
+   "notes": "The silent impact: fire, the crust cracks, pieces drift."
+  },
+  {
+   "id": "10a",
+   "scene": "visor",
+   "duration": 10.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     520
+    ],
+    [
+     10,
+     1.06,
+     960,
+     500
+    ]
+   ],
+   "params": {
+    "T0": 53.9,
+    "break_t0": 4.0,
+    "press": [
+     1.0,
+     7.5
+    ],
+    "breath_period": 1.4
+   },
+   "notes": "Helmet front on: Earth breaking in the visor; his hand presses harder. Hard cut to black."
+  },
+  {
+   "id": "11a",
+   "scene": "black",
+   "duration": 5.0,
+   "desat": 1.0,
+   "params": {},
+   "notes": "Black. Silence. Then the alarm."
+  },
+  {
+   "id": "12a",
+   "scene": "wake",
+   "duration": 15.0,
+   "desat": 0.8,
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ],
+    [
+     4.0,
+     4.0,
+     990,
+     562
+    ],
+    [
+     11.5,
+     1.0,
+     960,
+     540
+    ],
+    [
+     15,
+     1.02,
+     960,
+     536
+    ]
+   ],
+   "params": {
+    "alarm_start": -2.2,
+    "bare": true,
+    "dull": true,
+    "sleeper": false
+   },
+   "notes": "Same close-up and pull-back as scene 1. Nobody switches it off. The wall is bare: pin marks."
+  },
+  {
+   "id": "13a",
+   "scene": "desk",
+   "duration": 13.0,
+   "desat": 0.8,
+   "params": {
+    "dead": true,
+    "day": 27,
+    "t0": 0
+   },
+   "notes": "Same desk shot as scene 2: the skeleton, dust. The alarm, muffled, from the next room."
+  },
+  {
+   "id": "13b",
+   "scene": "pocket_bone",
+   "duration": 7.0,
+   "desat": 0.8,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     560
+    ],
+    [
+     7,
+     1.06,
+     960,
+     575
+    ]
+   ],
+   "params": {
+    "corner": 0.6
+   },
+   "notes": "The bony hand on the pocket, the drawing's corner."
+  },
+  {
+   "id": "14a",
+   "scene": "drift",
+   "duration": 20.0,
+   "desat": 1.0,
+   "fade_out": 3.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     20.0,
+     0.94,
+     980,
+     545
+    ]
+   ],
+   "params": {
+    "drift": [
+     0.0,
+     15.0
+    ]
+   },
+   "notes": "The station drifts out of frame. A rubble ring where Earth was. Empty space. Silence."
+  }
+ ],
+ "sounds": [
+  {
+   "file": "music/score.wav",
+   "shot": "01",
+   "at": 1.5,
+   "gain_db": -6,
+   "fade_in": 6,
+   "note": "the score, if you add one"
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "01",
+   "at": 0.5,
+   "until": 4.9,
+   "loop": true,
+   "gain_db": -1
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "02b",
+   "at": 0,
+   "until": 0.7,
+   "loop": true,
+   "gain_db": -3
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "02f",
+   "at": 0,
+   "until": 0.95,
+   "loop": true,
+   "gain_db": -4
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "02j",
+   "at": 0,
+   "until": 1.5,
+   "loop": true,
+   "gain_db": -5
+  },
+  {
+   "file": "sfx/hum.wav",
+   "shot": "01",
+   "at": 1.5,
+   "until_shot": "05c",
+   "until": 8,
+   "loop": true,
+   "gain_db": -18,
+   "fade_in": 2,
+   "fade_out": 1
+  },
+  {
+   "file": "sfx/typing.wav",
+   "shot": "02a",
+   "at": 0.0,
+   "until": 7,
+   "loop": true,
+   "gain_db": -12
+  },
+  {
+   "file": "sfx/typing.wav",
+   "shot": "02d",
+   "at": 0.0,
+   "until": 2.5,
+   "loop": true,
+   "gain_db": -12
+  },
+  {
+   "file": "sfx/typing.wav",
+   "shot": "02h",
+   "at": 0.0,
+   "until": 1.5,
+   "loop": true,
+   "gain_db": -12
+  },
+  {
+   "file": "sfx/typing.wav",
+   "shot": "02l",
+   "at": 0.0,
+   "until": 1.1,
+   "loop": true,
+   "gain_db": -12
+  },
+  {
+   "file": "sfx/typing.wav",
+   "shot": "03a",
+   "at": 0.0,
+   "until": 2.2,
+   "loop": true,
+   "gain_db": -12
+  },
+  {
+   "file": "sfx/alert.wav",
+   "shot": "03a",
+   "at": 2.0,
+   "until_shot": "03c",
+   "until": 7.5,
+   "loop": true,
+   "gain_db": -10,
+   "fade_out": 1
+  },
+  {
+   "file": "sfx/paper.wav",
+   "shot": "04b",
+   "at": 1.4,
+   "gain_db": -8
+  },
+  {
+   "file": "sfx/paper.wav",
+   "shot": "04c",
+   "at": 0.9,
+   "gain_db": -8
+  },
+  {
+   "file": "sfx/paper.wav",
+   "shot": "04d",
+   "at": 0.4,
+   "gain_db": -8
+  },
+  {
+   "file": "sfx/airlock.wav",
+   "shot": "05c",
+   "at": 2.0,
+   "gain_db": -6
+  },
+  {
+   "file": "breathing.wav",
+   "shot": "04e",
+   "at": 4.5,
+   "until_shot": "08a",
+   "until": 3.2,
+   "loop": true,
+   "gain_db": -10,
+   "fade_in": 1,
+   "fade_out": 0.4
+  },
+  {
+   "file": "breathing.wav",
+   "shot": "08a",
+   "at": 3.0,
+   "until_shot": "10a",
+   "until": 10.0,
+   "loop": true,
+   "speed": 1.6,
+   "gain_db": -8,
+   "fade_in": 0.3,
+   "note": "faster breathing from the moment he sees the asteroid; stops dead at the cut to black"
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "11a",
+   "at": 2.8,
+   "until_shot": "12a",
+   "until": 15.0,
+   "loop": true,
+   "gain_db": -2,
+   "note": "the alarm again; nobody switches it off"
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "13a",
+   "at": 0.0,
+   "until_shot": "13b",
+   "until": 7.0,
+   "loop": true,
+   "gain_db": -9,
+   "muffle": 700,
+   "note": "muffled, from the next room; stops dead at the cut to space"
+  }
+ ]
+}

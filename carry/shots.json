@@ -1,0 +1,707 @@
+{
+  "_readme": "Edit this file to change images, timings, motion, effects and audio. See README.md for every field. Pixel amounts are always in 1080p pixels (scaled automatically in preview). Camera x/y are the centre of view in the image, 0..1 (0,0 = top-left). zoom 1.0 = image fills the frame width.",
+  "title": "Carry",
+  "fps": 24,
+  "modes": {
+    "preview": {
+      "width": 1280,
+      "height": 720,
+      "crf": 26,
+      "burn_in": true,
+      "resample": "bilinear"
+    },
+    "final": {
+      "width": 1920,
+      "height": 1080,
+      "crf": 18,
+      "burn_in": false,
+      "resample": "bicubic"
+    }
+  },
+  "x264_preset": "veryfast",
+  "audio_bitrate": "192k",
+  "paths": {
+    "images": "images",
+    "layers": "layers",
+    "audio": "audio",
+    "renders": "renders",
+    "fonts": "fonts"
+  },
+  "look": {
+    "white": [
+      246,
+      245,
+      241
+    ],
+    "grain": 0.014,
+    "vignette": 0.18,
+    "ease": "sine"
+  },
+  "fog_presets": {
+    "light": {
+      "density": 0.12,
+      "haze": 0.25,
+      "color": [
+        205,
+        210,
+        214
+      ],
+      "speed": 1.0,
+      "bottom_bias": 0.25
+    },
+    "heavy": {
+      "density": 0.24,
+      "haze": 0.4,
+      "color": [
+        214,
+        218,
+        220
+      ],
+      "speed": 1.0,
+      "bottom_bias": 0.35
+    },
+    "close": {
+      "density": 0.1,
+      "haze": 0.6,
+      "color": [
+        214,
+        218,
+        220
+      ],
+      "speed": 1.0,
+      "bottom_bias": 0.3
+    }
+  },
+  "bob_default": {
+    "y_px": 5,
+    "x_px": 1.5,
+    "rot_deg": 0.45,
+    "period": 4.2
+  },
+  "audio": {
+    "music": {
+      "file": "music/score.wav",
+      "gain_db": 0,
+      "fade_in": 8.0,
+      "fade_out": 5.0
+    },
+    "duck": {
+      "db": -8,
+      "attack": 0.5,
+      "release": 0.9
+    },
+    "voices": [
+      {
+        "file": "voice/summons.wav",
+        "shot": "06",
+        "at": 1.0,
+        "gain_db": 0,
+        "text": "(the summons)"
+      },
+      {
+        "file": "voice/boy_line.wav",
+        "shot": "20",
+        "at": 2.0,
+        "gain_db": 0,
+        "text": "Being taught... it makes me feel different. Like I'm changing.",
+        "subtitle": {
+          "duration": 5.0
+        }
+      }
+    ],
+    "beds": [
+      {
+        "file": "sfx/water.wav",
+        "from_shot": "08",
+        "to_shot": "22",
+        "gain_db": -16,
+        "fade_in": 2.5,
+        "fade_out": 5.0,
+        "loop": true
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "01",
+      "duration": 8,
+      "motion": "slow push in",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.07,
+          "x": 0.5,
+          "y": 0.52
+        }
+      },
+      "transition_in": {
+        "type": "fade_from_black",
+        "duration": 3.0
+      },
+      "fog": "light",
+      "notes": "Castle courtyard at dawn, soldiers drilling.",
+      "scene": "shot01"
+    },
+    {
+      "id": "02",
+      "duration": 7,
+      "motion": "slow push toward soldier",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.4,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.02,
+          "x": 0.56,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "notes": "Soldier walks past saluting men.",
+      "scene": "shot02"
+    },
+    {
+      "id": "03",
+      "duration": 5,
+      "motion": "slight pan right",
+      "camera": {
+        "from": {
+          "zoom": 1.32,
+          "x": 0.47,
+          "y": 0.6
+        },
+        "to": {
+          "zoom": 1.4,
+          "x": 0.47,
+          "y": 0.6
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "notes": "Bare room, cot, small box on table.",
+      "scene": "shot03"
+    },
+    {
+      "id": "04",
+      "duration": 6,
+      "motion": "very slow zoom on pendant",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.08,
+          "x": 0.5,
+          "y": 0.52
+        }
+      },
+      "transition_in": {
+        "type": "crossfade",
+        "duration": 1.5
+      },
+      "sfx": [
+        {
+          "file": "sfx/armour.wav",
+          "at": 0.5,
+          "gain_db": -14
+        }
+      ],
+      "notes": "Pendant in velvet-lined box.",
+      "scene": "shot04"
+    },
+    {
+      "id": "05",
+      "duration": 3,
+      "motion": "static",
+      "camera": {
+        "from": {
+          "zoom": 1.08,
+          "x": 0.5,
+          "y": 0.52
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "notes": "Lid closed.",
+      "scene": "shot05"
+    },
+    {
+      "id": "06",
+      "duration": 7,
+      "motion": "slow push in",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.05,
+          "x": 0.48,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "sfx": [
+        {
+          "file": "sfx/door.wav",
+          "at": 0.0,
+          "gain_db": -6
+        }
+      ],
+      "notes": "Three hooded figures at the doorway. summons.wav starts at 1s.",
+      "scene": "shot06"
+    },
+    {
+      "id": "07",
+      "duration": 5,
+      "motion": "slow pan left",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.56,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.0,
+          "x": 0.44,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "crossfade",
+        "duration": 1.5
+      },
+      "fog": "light",
+      "notes": "Soldiers stop and watch him go.",
+      "scene": "shot07"
+    },
+    {
+      "id": "08",
+      "duration": 10,
+      "motion": "slow drift + boat bob",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.48,
+          "y": 0.5
+        },
+        "to": {
+          "zoom": 1.04,
+          "x": 0.53,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "fade_through_white",
+        "duration": 2.4
+      },
+      "fog": "heavy",
+      "bob": true,
+      "sfx": [
+        {
+          "file": "sfx/oars.wav",
+          "at": 1.0,
+          "gain_db": -12,
+          "fade_out": 1.5
+        }
+      ],
+      "notes": "Narrow boat, fog everywhere.",
+      "scene": "shot08"
+    },
+    {
+      "id": "09",
+      "duration": 6,
+      "motion": "medium, over his shoulder",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Boy sitting at far end.",
+      "scene": "shot09"
+    },
+    {
+      "id": "10",
+      "duration": 4,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Soldier looks at rower.",
+      "scene": "shot10"
+    },
+    {
+      "id": "11",
+      "duration": 5,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Boy watches him; he looks away.",
+      "scene": "shot11"
+    },
+    {
+      "id": "12",
+      "duration": 5,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Boy tugs sleeve, points at his back.",
+      "scene": "shot12"
+    },
+    {
+      "id": "13",
+      "duration": 4,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "sfx": [
+        {
+          "file": "sfx/armour.wav",
+          "at": 0.4,
+          "gain_db": -10
+        }
+      ],
+      "notes": "Soldier kneels.",
+      "scene": "shot13"
+    },
+    {
+      "id": "14",
+      "duration": 6,
+      "motion": "close",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "sfx": [
+        {
+          "file": "sfx/armour.wav",
+          "at": 1.6,
+          "gain_db": -12
+        }
+      ],
+      "notes": "He takes off his helmet: first time we see his face.",
+      "scene": "shot14"
+    },
+    {
+      "id": "15",
+      "duration": 5,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "shake": {
+        "at": 2.5,
+        "duration": 1.1,
+        "amp_px": 9,
+        "rot_deg": 0.35,
+        "freq": 6.0
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "sfx": [
+        {
+          "file": "sfx/water.wav",
+          "at": 2.4,
+          "gain_db": -10,
+          "length": 2.5,
+          "fade_out": 1.0
+        }
+      ],
+      "notes": "Boy slips, boat rocks.",
+      "scene": "shot15"
+    },
+    {
+      "id": "16",
+      "duration": 4,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Guiding arms: hold here.",
+      "scene": "shot16"
+    },
+    {
+      "id": "17",
+      "duration": 4,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Legs here.",
+      "scene": "shot17"
+    },
+    {
+      "id": "18",
+      "duration": 4,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Boy clinging too tight.",
+      "scene": "shot18"
+    },
+    {
+      "id": "19",
+      "duration": 6,
+      "motion": "medium",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "sfx": [
+        {
+          "file": "sfx/armour.wav",
+          "at": 0.8,
+          "gain_db": -12
+        }
+      ],
+      "notes": "Boy secure on his back.",
+      "scene": "shot19"
+    },
+    {
+      "id": "20",
+      "duration": 10,
+      "motion": "close",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "notes": "Boy's chin on his shoulder. boy_line.wav at 2s.",
+      "scene": "shot20"
+    },
+    {
+      "id": "21",
+      "duration": 6,
+      "motion": "close",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": "close",
+      "bob": true,
+      "pendant": {
+        "start_angle": -30,
+        "release_at": 0.6,
+        "period": 1.25,
+        "decay": 1.9,
+        "settle_sway_deg": 2.2,
+        "settle_period": 3.2,
+        "scale": 1.25
+      },
+      "notes": "The boy's identical pendant swings loose against the soldier's back. He never sees it.",
+      "scene": "shot21"
+    },
+    {
+      "id": "22",
+      "duration": 12,
+      "motion": "wide, boat recedes",
+      "camera": {
+        "from": {
+          "zoom": 1.0,
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "fog": {
+        "preset": "heavy",
+        "ramp": {
+          "start": 7.0,
+          "end": 12.0,
+          "density": 1.0
+        }
+      },
+      "bob": true,
+      "whiteout": {
+        "start": 8.0,
+        "end": 12.0
+      },
+      "sfx": [
+        {
+          "file": "sfx/oars.wav",
+          "at": 0.5,
+          "gain_db": -16,
+          "fade_out": 3.0
+        }
+      ],
+      "notes": "The boat drifts into the mist.",
+      "scene": "shot22"
+    },
+    {
+      "id": "23",
+      "duration": 5,
+      "motion": "title card",
+      "background": "white",
+      "title": {
+        "text": "Carry",
+        "font": "EBGaramond.ttf",
+        "size_px": 140,
+        "tracking": 0.12,
+        "color": [
+          52,
+          50,
+          48
+        ],
+        "fade_in": [
+          0.4,
+          1.6
+        ],
+        "fade_out": [
+          2.6,
+          3.6
+        ]
+      },
+      "fade_out": {
+        "to": "black",
+        "start": 3.7,
+        "end": 5.0
+      },
+      "transition_in": {
+        "type": "cut"
+      },
+      "notes": "Title on white, then fade to black."
+    }
+  ],
+  "subtitles": {
+    "_note": "Burned-in subtitles for voice lines that have a \"subtitle\" entry. Set enabled to false once the real voice files exist.",
+    "enabled": true,
+    "font": "fonts/EBGaramond.ttf",
+    "size_px": 46,
+    "color": [
+      255,
+      255,
+      255
+    ],
+    "shadow_alpha": 0.75,
+    "shadow_blur_px": 6,
+    "y": 0.83,
+    "fade": 0.6
+  }
+}
