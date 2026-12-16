@@ -105,14 +105,16 @@ def earth_texture(w=1024, h=512, seed=11):
 _EARTH_CACHE = {}
 
 
-def earth_image(r_px, rot_deg, tilt_deg=18.0, light=(-0.55, -0.35), ss=2):
-    """Render the globe as an RGBA skia image of size 2r x 2r. rot = longitude offset."""
-    key = (int(r_px), round(rot_deg, 2))
-    if key in _EARTH_CACHE:
-        return _EARTH_CACHE[key]
-    tex = earth_texture()
-    th, tw = tex.shape[:2]
-    R = int(r_px) * ss
+_GEO_CACHE = {}
+
+
+def _earth_geometry(R, tilt_deg, light):
+    """Per-pixel sphere geometry for a globe of pixel radius R (cached: only the spin changes per
+    frame). Returns latitude rows, base longitude, shading, limb and alpha arrays."""
+    key = (R, tilt_deg, light)
+    g = _GEO_CACHE.get(key)
+    if g is not None:
+        return g
     D = 2 * R
     yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
     x = (xx + 0.5 - R) / R
@@ -120,26 +122,42 @@ def earth_image(r_px, rot_deg, tilt_deg=18.0, light=(-0.55, -0.35), ss=2):
     rr = x * x + y * y
     inside = rr <= 1.0
     z = np.sqrt(np.clip(1 - rr, 0, 1))
-    # tilt about the x axis
     t = math.radians(tilt_deg)
     y2 = y * math.cos(t) - z * math.sin(t)
     z2 = y * math.sin(t) + z * math.cos(t)
     lat = np.degrees(np.arcsin(np.clip(-y2, -1, 1)))
-    lon = (np.degrees(np.arctan2(x, z2)) + rot_deg) % 360.0
-    ty = np.clip(((90 - lat) / 180.0 * th).astype(int), 0, th - 1)
-    tx = np.clip((lon / 360.0 * tw).astype(int), 0, tw - 1)
-    col = tex[ty, tx]
-    # soft shading: a gentle terminator toward the far side, kept subtle (flat style)
+    lon0 = np.degrees(np.arctan2(x, z2)).astype(np.float32)
     lx, ly = light
     lz = math.sqrt(max(0.0, 1 - lx * lx - ly * ly))
     lam = np.clip(x * lx + y * ly + z * lz, -1, 1)
-    shade = 0.55 + 0.45 * np.clip(lam * 1.4 + 0.25, 0, 1)
-    col = col * shade[..., None]
-    # thin atmosphere at the limb
-    limb = np.clip((rr - 0.86) / 0.14, 0, 1) ** 2
+    shade = (0.55 + 0.45 * np.clip(lam * 1.4 + 0.25, 0, 1)).astype(np.float32)
+    limb = (np.clip((rr - 0.86) / 0.14, 0, 1) ** 2).astype(np.float32)
+    alpha = (np.clip((1.0 - np.sqrt(rr)) * R, 0, 1) * inside).astype(np.float32)
+    g = (lat, lon0, shade, limb, alpha)
+    if len(_GEO_CACHE) > 8:
+        _GEO_CACHE.clear()
+    _GEO_CACHE[key] = g
+    return g
+
+
+def earth_image(r_px, rot_deg, tilt_deg=18.0, light=(-0.55, -0.35), ss=2):
+    """Render the globe as an RGBA skia image of size 2r x 2r. rot = longitude offset.
+    Large globes skip supersampling (their edge is anti-aliased by the alpha ramp anyway)."""
+    key = (int(r_px), round(rot_deg, 3), tilt_deg)
+    if key in _EARTH_CACHE:
+        return _EARTH_CACHE[key]
+    if r_px > 300:
+        ss = 1
+    tex = earth_texture()
+    th, tw = tex.shape[:2]
+    R = int(r_px) * ss
+    D = 2 * R
+    lat, lon0, shade, limb, alpha = _earth_geometry(R, tilt_deg, light)
+    ty = np.clip(((90 - lat) / 180.0 * th).astype(int), 0, th - 1)
+    tx = (((lon0 + rot_deg) % 360.0) / 360.0 * tw).astype(int) % tw
+    col = tex[ty, tx] * shade[..., None]
     atm = np.array(ATMOS, np.float32)
     col = col * (1 - 0.35 * limb[..., None]) + atm * (0.35 * limb[..., None])
-    alpha = np.clip((1.0 - np.sqrt(rr)) * R, 0, 1) * inside
     rgba = np.concatenate([col * alpha[..., None], alpha[..., None]], axis=2)
     img8 = (np.clip(rgba, 0, 1) * 255).astype(np.uint8)
     if ss > 1:
@@ -152,12 +170,12 @@ def earth_image(r_px, rot_deg, tilt_deg=18.0, light=(-0.55, -0.35), ss=2):
     return img
 
 
-def draw_earth(c, cx, cy, r, rot=0.0, glow=1.0, a=1.0):
+def draw_earth(c, cx, cy, r, rot=0.0, glow=1.0, a=1.0, tilt=18.0):
     """Whole Earth with a faint blue halo."""
     if glow > 0:
         c.drawCircle(cx, cy, r * 1.18, radial_gradient((cx, cy), r * 1.18, [(0.80, ATMOS, 0.0), (0.85, ATMOS, 0.16 * glow * a),
                                                                             (1.0, ATMOS, 0.0)]))
-    img = earth_image(max(8, r), rot)
+    img = earth_image(max(8, r), rot, tilt)
     p = skia.Paint(AntiAlias=True, Alphaf=a)
     c.drawImageRect(img, skia.Rect(cx - r, cy - r, cx + r, cy + r), skia.SamplingOptions(skia.FilterMode.kLinear), p)
 
@@ -211,15 +229,17 @@ def earth_fragments(n=34, seed=5, impact=(-0.92, 0.12)):
     return cells
 
 
-_FRAGS = None
+_FRAGS = {}
 
 
-def draw_earth_breaking(c, cx, cy, r, rot, t, impact=(-0.92, 0.12), fire=1.0, seed=5):
+def draw_earth_breaking(c, cx, cy, r, rot, t, impact=(-0.92, 0.12), fire=1.0, seed=5, spread=1.0):
     """Earth cracking apart. t = seconds since impact (0 = touch). Pieces near the impact break
-    first and drift outward, slowly rotating; cracks glow red, then cool to dark."""
-    global _FRAGS
-    if _FRAGS is None:
-        _FRAGS = earth_fragments(seed=seed, impact=impact)
+    first and drift outward, slowly rotating; cracks glow red, then cool to dark. Through the gaps
+    the molten inside glows, then cools. spread scales how far the pieces drift."""
+    key = (seed, impact)
+    if key not in _FRAGS:
+        _FRAGS[key] = earth_fragments(seed=seed, impact=impact)
+    frags = _FRAGS[key]
     img = earth_image(max(8, r), rot)
     ix, iy = impact
     samp = skia.SamplingOptions(skia.FilterMode.kLinear)
@@ -229,15 +249,34 @@ def draw_earth_breaking(c, cx, cy, r, rot, t, impact=(-0.92, 0.12), fire=1.0, se
         c.drawCircle(cx + ix * r, cy + iy * r, r * (0.4 + 0.25 * min(t, 4)),
                      radial_gradient((cx + ix * r, cy + iy * r), r * (0.4 + 0.25 * min(t, 4)),
                                      [(0, FIRE_HOT, 0.85 * crack_a), (0.4, FIRE, 0.55 * crack_a), (1, RED, 0.0)]))
-    for k, (cell, (gx, gy), d) in enumerate(_FRAGS):
+    # the molten inside, seen through the gaps: hot, then cooling to a dark ember
+    core = clamp(t / 0.8) * (1 - 0.85 * clamp((t - 3.0) / 12.0)) * fire
+    if core > 0:
+        cr = r * 0.9
+        c.drawCircle(cx, cy, cr, radial_gradient((cx, cy), cr, [(0, FIRE_HOT, 0.9 * core), (0.45, FIRE, 0.8 * core),
+                                                                 (0.85, RED, 0.6 * core), (1, RED, 0.0)]))
+    # pieces the shock hasn't reached yet are drawn as one (no hairline seams between them)
+    whole = None
+    for k, (cell, (gx, gy), d) in enumerate(frags):
+        if t <= 0.2 + d * 1.6:
+            pth = poly([(cx + p[0] * r, cy + p[1] * r) for p in cell])
+            whole = pth if whole is None else skia.Op(whole, pth, skia.PathOp.kUnion_PathOp) or whole
+    if whole is not None:
+        c.save()
+        c.clipPath(whole, doAntiAlias=True)
+        c.drawImageRect(img, skia.Rect(cx - r, cy - r, cx + r, cy + r), samp, skia.Paint(AntiAlias=True))
+        c.restore()
+    for k, (cell, (gx, gy), d) in enumerate(frags):
         start = 0.2 + d * 1.6                          # the shock travels across the planet
+        if t <= start:
+            continue
         u = max(0.0, t - start)
         # drift: away from the impact (and the planet centre), slowly accelerating then coasting
         dx, dy = gx - ix * 0.6, gy - iy * 0.6
         L = math.hypot(dx, dy) or 1.0
         dx, dy = dx / L, dy / L
         spd = 0.018 + 0.03 * (1.2 - min(d, 1.2)) + 0.012 * ((k * 37) % 7) / 7
-        dist = spd * (u * u * 0.5 if u < 2 else 2 + (u - 2) * 2)
+        dist = spread * spd * (u * u * 0.5 if u < 2 else 2 + (u - 2) * 2)
         ang = ((k * 53) % 11 - 5) * 1.6 * (u * 0.4 if u < 2 else 0.8 + (u - 2) * 0.25)
         ox, oy = dx * dist * r, dy * dist * r
         path = poly([(cx + p[0] * r, cy + p[1] * r) for p in cell])

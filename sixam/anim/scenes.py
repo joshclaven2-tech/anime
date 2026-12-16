@@ -35,6 +35,19 @@ def breath(t, period=4.2, phase=0.0):
     return math.sin(2 * math.pi * (t / period + phase))
 
 
+def pool_light(c, key, radius=900, core=0.30, mid=0.62, edge=0.93, fill_rgb=None, fill_at=None, fill_a=0.0):
+    """Light a close-up of the (off-white) suit so it sits in the dark: shadow deepening from one soft
+    pool of light at `key` to near black at the edges, plus an optional coloured fill (screen) from
+    `fill_at` (red alarm light, blue earthlight)."""
+    c.drawRect(skia.Rect(-2000, -2000, 4000, 4000), skia.Paint(Shader=skia.GradientShader.MakeRadial(
+        skia.Point(*key), radius, [skia.Color4f(0, 0, 0.01, core).toColor(), skia.Color4f(0, 0, 0.01, mid).toColor(),
+                                   skia.Color4f(0, 0, 0.01, edge).toColor()], [0.0, 0.5, 1.0])))
+    if fill_rgb is not None and fill_a > 0:
+        c.drawRect(skia.Rect(-2000, -2000, 4000, 4000), skia.Paint(BlendMode=skia.BlendMode.kScreen,
+                   Shader=skia.GradientShader.MakeRadial(skia.Point(*fill_at), 760, [
+                       skia.Color4f(*fill_rgb, fill_a).toColor(), skia.Color4f(*fill_rgb, 0.0).toColor()])))
+
+
 def black(c):
     c.drawRect(skia.Rect(-4000, -4000, 8000, 8000), fill(BLACK))
 
@@ -192,6 +205,67 @@ def draw_pouch_local(c, x, y, s, lx, ly, rot):
     c.restore()
 
 
+DESK_POSE_DEAD = {"lean": 0.35, "head_drop": 0.55, "tilt": -3, "head": -6}
+
+
+def dust_motes(c, t, n=150, seed=3, a=1.0):
+    """Dust hanging in the dead air, drifting very slowly (no gravity: it never settles)."""
+    import random
+    rng = random.Random(seed)
+    for i in range(n):
+        x0, y0 = rng.uniform(-60, 1980), rng.uniform(-60, 1140)
+        r = rng.uniform(1.0, 3.2)
+        vx, vy = rng.uniform(-4, 4), rng.uniform(-3, 3)
+        ph = rng.uniform(0, 6.28)
+        x = x0 + vx * t + 6 * math.sin(t * 0.21 + ph)
+        y = y0 + vy * t + 5 * math.sin(t * 0.17 + ph * 1.3)
+        tw = 0.6 + 0.4 * math.sin(t * 0.5 + ph)
+        c.drawCircle(x, y, r, fill(PALE, a * rng.uniform(0.05, 0.22) * tw))
+
+
+def desk_dead(c, lt, P):
+    """Scene 13: the same desk, the same chair, the same framing as scene 2. Dead screens, dust,
+    the skeleton. Only the dust and the camera move."""
+    R.draw_desk(c, t=2.0, dead=True)
+    R.draw_calendar(c, 1560, 120, 150, crossed=P.get("day", 27), desat_amt=1.0)
+    P_.draw_crew_back_seated(c, *DESK_AT, DESK_POSE_DEAD, look=P_.Look(desat=1.0), skeleton=True)
+    # a fine grey film of dust over the desk edge and the shoulders
+    c.drawPath(rrect(520, 696, 1400, 704, 4), fill(PALE, 0.10))
+    dust_motes(c, lt + P.get("t0", 0.0))
+
+
+@scene("pocket_bone")
+def sc_pocket_bone(c, lt, P):
+    """Scene 13 close-up: the bony hand resting on the shirt pocket, the folded drawing's corner
+    showing above it. Nothing moves but the dust and the camera."""
+    size, cx, cy = 600, 960, 700
+    P_.draw_pocket_closeup(c, cx, cy, size, "bone", look=P_.Look(desat=1.0), drawing_img=R.drawing(R.KID),
+                           corner=P.get("corner", 0.6))
+    pool_light(c, (cx - 40, cy - 260), radius=900, core=0.22, mid=0.55, edge=0.9)
+    dust_motes(c, lt + 40, n=60, seed=8, a=0.8)
+
+
+@scene("black")
+def sc_black(c, lt, P):
+    black(c)
+
+
+@scene("drift")
+def sc_drift(c, lt, P):
+    """Scene 14: the station, small, drifting and slowly turning; where Earth was, a ring of rubble.
+    It drifts out of frame and leaves empty space. drift = [start, out] seconds."""
+    space_bg(c, star_a=0.9)
+    S.draw_sun(c, 1700, 150, 40, a=0.8)
+    S.draw_moon(c, 300, 200, 26)
+    S.draw_rubble_ring(c, 1180, 650, 620, t=lt + 30)
+    d0, d1 = P.get("drift", [0.0, 15.0])
+    u = clamp((lt - d0) / (d1 - d0))
+    # it was already drifting before we cut in: constant slow velocity with a very gentle ease-in
+    x = 560 + 1700 * (u ** 1.35)
+    y = 430 + 260 * u
+    S.draw_station(c, x, y, 0.9, rot=-8 + 14 * u)
+
+
 @scene("desk")
 def sc_desk(c, lt, P):
     """Scenes 2 / 3 at the desk, from behind. Params:
@@ -202,6 +276,9 @@ def sc_desk(c, lt, P):
     t0       offset for screens, breathing and idle motion (keeps the montage shots different)"""
     action = P.get("action", "type")
     t = lt + P.get("t0", 0.0)
+    if P.get("dead"):
+        desk_dead(c, lt, P)
+        return
     alert_at = P.get("alert_at", 0.0 if action == "pushback" else None)
     alert, flash = 0.0, 0.0
     if alert_at is not None and lt >= alert_at:
@@ -493,7 +570,7 @@ def sc_suit_pocket(c, lt, P):
         ty = lerp(ty, cy + by - 150 * k, smooth)
         tx = tx + 30 * math.sin(smooth * math.pi)
     P_.draw_hand(c, tx + 60 * away, ty - 700 * away, 172 - 8 * away, 1.05, sleeve=SUIT, press=smooth)
-    R.dim_light(c, key=(cx - 150, cy - 140), radius=420, dark=0.55, hi=0.26)
+    pool_light(c, (cx - 120, cy - 120), radius=820, edge=0.88)
 
 
 @scene("suit_helmet")
@@ -605,4 +682,316 @@ def sc_pat_closeup(c, lt, P):
     by = 3 * breath(lt, 3.6) + settle(lt, pat, 4, 0.4, 6)
     P_.draw_pocket_closeup(c, cx, cy + by, size, "glove", press=press, hand_dx=tr["dx"], hand_dy=tr["dy"])
     pulse = 0.55 + 0.45 * math.cos(2 * math.pi * (lt + P.get("t0", 0.0)) * 0.9)
-    R.dim_light(c, key=(cx - 40, cy - 60), radius=560, dark=0.5, hi=0.14, tint=RED, tint_a=0.10 * pulse)
+    pool_light(c, (cx - 40, cy - 40), radius=860, edge=0.9, fill_rgb=RED, fill_at=(cx, 0), fill_a=0.16 * pulse)
+
+
+# ======================================================================================
+# ACT 2 : outside
+# ======================================================================================
+# The exterior wide (scenes 6 and 8) is one fixed composition: Earth huge at the lower right,
+# the Sun upper right, the Moon upper left, the long beam across the frame.
+
+EARTH_WIDE = (1180, 1280, 760)
+SUN_AT = (1700, 170, 60)
+MOON_AT = (260, 190, 34)
+BEAM_Y = 640
+BEAM_X = (-140, 2060)
+PANEL_X = BEAM_X[0] + (BEAM_X[1] - BEAM_X[0]) * 0.42
+ASTRO_S = 0.5                     # the astronaut's scale in the wide
+TETHER_FROM = (-160, BEAM_Y - 70)   # the airlock is off frame to the left
+SUIT_RIG = None
+IMPACT = (-0.80, -0.50)             # where the asteroid strikes, in Earth's unit disc (upper left)
+IMPACT_WIDE = IMPACT_MED = IMPACT
+
+
+def suit_rig():
+    global SUIT_RIG
+    if SUIT_RIG is None:
+        SUIT_RIG = P_.make_suit_side()
+    return SUIT_RIG
+
+
+def earth_rot(T):
+    """Earth turns slowly and continuously through the whole act (T = act time)."""
+    return 40 + 0.35 * T
+
+
+def space_bg(c, star_a=1.0, cam=(0, 0)):
+    c.drawRect(skia.Rect(-4000, -4000, 8000, 8000), fill(SPACE))
+    S.stars(c, W, H, cam_dx=cam[0], cam_dy=cam[1], alpha=star_a)
+
+
+def wide_sky(c, T, earth=True):
+    space_bg(c)
+    S.draw_sun(c, *SUN_AT)
+    S.draw_moon(c, *MOON_AT)
+    if earth is True:
+        S.draw_earth(c, *EARTH_WIDE, rot=earth_rot(T))
+    elif earth is not None and earth is not False:
+        S.draw_earth_breaking(c, *EARTH_WIDE, earth_rot(T), earth, impact=IMPACT_WIDE)
+
+
+def draw_tether(c, a, b, slack, t):
+    """A thin safety line from a to b, hanging in a soft curve that sways slowly."""
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    sag = slack * L * (0.16 + 0.03 * wander(t, 41, 0.5))
+    path = skia.Path()
+    path.moveTo(*a)
+    path.cubicTo(a[0] + (mx - a[0]) * 0.6, a[1] + sag * 0.9 + 6 * wander(t, 42, 0.4),
+                 b[0] - (b[0] - mx) * 0.6, b[1] + sag * 0.7, b[0], b[1])
+    pnt = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=2.2,
+                     Color=skia.Color4f(0.78, 0.80, 0.83, 0.85))
+    c.drawPath(path, pnt)
+
+
+def climb_hand(t, X, phase, T2, ahead, lift=26.0, move=0.38):
+    """Hand-over-hand along the rail. X(t) = the body's stage x. Each hand holds a fixed point on
+    the rail, then lets go and swings forward on an arc to the next grip. Returns (stage x, dy)."""
+    u = t / T2 + phase
+    k = math.floor(u)
+    fr = u - k
+    grip = lambda kk: X((kk - phase) * T2) + ahead
+    if fr < 1 - move:
+        return grip(k), 0.0
+    e = ease((fr - (1 - move)) / move, "sine")
+    return lerp(grip(k), grip(k + 1), e), -lift * math.sin(math.pi * e)
+
+
+def astro_wide(c, t, X, Y, body, hands, look=0.0, rigid=0.0, chest=0.0, T=0.0):
+    """The suited astronaut in profile on the beam (facing right), small in the wide.
+    body = (lean deg, pelvis height); hands = ((x, y) far, (x, y) near) stage targets or None;
+    chest 0..1 brings the near hand to the chest pocket; rigid 0..1 = frozen with shock."""
+    rig = suit_rig()
+    s = ASTRO_S
+    lean, hy = body
+    # floating: a slow bob and a lazy rotation; legs trail and drift
+    lean += 2.0 * wander(t, 51, 0.35) * (1 - 0.8 * rigid) - 10 * rigid
+    leg = 10 * wander(t, 52, 0.3) * (1 - 0.85 * rigid)
+    pose = {"root": (0.0, hy + 3 * wander(t, 53, 0.4) * (1 - rigid), lean),
+            "leg_f_u": 18 + leg - 14 * rigid, "leg_f_l": -26 + 0.6 * leg + 20 * rigid,
+            "leg_n_u": 6 - leg - 6 * rigid, "leg_n_l": -18 - 0.5 * leg + 16 * rigid,
+            "foot_f_world": lean + 10, "foot_n_world": lean + 6,
+            "head": look + 1.5 * wander(t, 54, 0.5) * (1 - rigid),
+            "drawing_in_pocket": False}
+    world0 = rig.solve(pose)
+    for (h, limb) in zip(hands, ("arm_f", "arm_n")):
+        if h is None:
+            continue
+        pose["ik_" + limb] = ((h[0] - X) / s, (h[1] - Y) / s)
+    if chest > 0:
+        # the pocket, in character space (torso-local point -> world)
+        px, py = world0["torso"].apply(22, -84)
+        hx, hy2 = pose.get("ik_arm_n", (px + 40, py + 60))
+        e = ease(chest, "sine")
+        pose["ik_arm_n"] = (lerp(hx, px + 4, e), lerp(hy2, py + 6, e) - 14 * math.sin(math.pi * e))
+    pose["hand_n_world"] = lean - 30
+    pose["hand_f_world"] = lean - 20
+    rig.draw(c, pose, P_.Look(), facing=1, x=X, y=Y, scale=s)
+    return rig.solve(pose)
+
+
+def wide_astro_state(lt, P):
+    """Where the astronaut is in the wide: gliding along the beam (scene 6) or holding at the panel."""
+    x0, x1 = P.get("from_x", PANEL_X - 64), P.get("to_x", PANEL_X - 64)
+    g0, g1 = P.get("glide", [0.0, 0.01])
+    X = lambda t: lerp(x0, x1, ease(clamp((t - g0) / max(1e-3, g1 - g0)), "inout"))
+    return X
+
+
+@scene("ext_wide")
+def sc_ext_wide(c, lt, P):
+    """Scene 6 / 8 wide. Params:
+    from_x, to_x, glide [t0, t1]   he moves hand over hand along the beam
+    panel 0..1 (or panel_fix [t0, t1] red -> green)
+    asteroid [t_enter, t_contact]   it slides in from the left (scene 8)
+    rigid_at  he freezes;  chest 0..1  near hand on the pocket;  T0 = act time at the shot start"""
+    T = lt + P.get("T0", 0.0)
+    bt = P.get("break_t0")
+    wide_sky(c, T, earth=True if bt is None else lt + bt)
+    a = P.get("asteroid")
+    if a:
+        ta, tc = a
+        u = (lt - ta) / (tc - ta)
+        # constant speed: it's a rock in space (it enters from off frame, so no visible start)
+        ex, ey, er = EARTH_WIDE
+        cx = lerp(-1400, 330, u)
+        cy = lerp(170, 720, u)
+        if u > -0.2:
+            S.draw_asteroid(c, cx, cy, 600, rot=10 + 14 * u)
+    pf = P.get("panel_fix")
+    light = P.get("panel", 0.0)
+    if pf:
+        light = ramp(lt, pf[0], pf[1], "sine")
+    S.draw_station_arm(c, BEAM_X[0], BEAM_X[1], BEAM_Y, 1.0, panel_light=light)
+    if light < 0.5:
+        # the fault light blinks
+        blink = 0.5 + 0.5 * math.cos(2 * math.pi * lt * 1.1)
+        c.drawCircle(PANEL_X, BEAM_Y + 26, 16, R.radial_gradient((PANEL_X, BEAM_Y + 26), 16,
+                     [(0, RED, 0.45 * blink * (1 - light * 2)), (1, RED, 0)]))
+    X = wide_astro_state(lt, P)
+    x = X(lt)
+    ra = P.get("rigid_at", 99)
+    rigid = ramp(lt, ra, ra + 0.35, "out") + settle(lt, ra + 0.35, 0.06, 0.3, 5)
+    tremor = 1.2 * math.sin(lt * 37) * ramp(lt, ra + 0.3, ra + 0.8)
+    rail = BEAM_Y - 23
+    wk = P.get("work")
+    if wk:
+        # near hand at the panel: small careful working motions, a press, then back to the rail
+        w0, w1 = wk
+        on = ramp(lt, w0 - 1.2, w0, "sine") * (1 - ramp(lt, w1, w1 + 1.4, "sine"))
+        pf0 = (pf or [99, 99])[0]
+        push = ramp(lt, pf0 - 0.45, pf0 - 0.15, "out") * (1 - ramp(lt, pf0 - 0.1, pf0 + 0.35, "sine"))
+        wx = PANEL_X - 4 + 7 * wander(lt, 61, 1.3) + 10 * push
+        wy = BEAM_Y - 12 + 6 * wander(lt, 62, 1.1) + 22 * push
+        rest = (x + 92, rail)
+        near = (lerp(rest[0], wx, on), lerp(rest[1], wy, on) - 18 * math.sin(math.pi * clamp(on)) * (1 - on))
+        hands = ((x + 66, rail), near)
+    elif P.get("climb", False):
+        T2 = P.get("stroke", 2.2)
+        hf = climb_hand(lt, X, 0.0, T2, 64)
+        hn = climb_hand(lt, X, 0.5, T2, 64)
+        hands = ((hf[0], rail + hf[1]), (hn[0], rail + hn[1]))
+    else:
+            hands = ((x + 66, rail), (x + 92, rail))
+    ch = P.get("chest", 0.0)
+    if "chest_at" in P:
+        ch = ramp(lt, P["chest_at"], P["chest_at"] + 1.6, "inout")
+    look = P.get("look", 0.0) + lerp(0, -6, rigid)
+    y = BEAM_Y + tremor * 0.5
+    draw_tether(c, TETHER_FROM, (x - 4, y - 92), 0.9 - 0.4 * rigid, T)
+    astro_wide(c, lt, x, y, (P.get("lean", 58.0), P.get("hip", -70.0)), hands, look=look, rigid=rigid, chest=ch, T=T)
+
+
+
+@scene("look_earth")
+def sc_look_earth(c, lt, P):
+    """Scene 7: from behind, a tiny figure on the end of the beam, Earth filling the frame below.
+    chest_at: his right hand comes up to the chest pocket (hidden behind his body)."""
+    T = lt + P.get("T0", 0.0)
+    space_bg(c)
+    S.draw_sun(c, 1690, 150, 44)
+    S.draw_moon(c, 250, 200, 26)
+    S.draw_earth(c, 1010, 1640, 1080, rot=earth_rot(T) - 20, tilt=-6)
+    s = 0.27
+    by = 5 * wander(lt, 71, 0.25)
+    x, y = 640 + 3 * wander(lt, 72, 0.2), 1000 + by
+    # the end of the beam in the foreground, lower left, a wing above it (in the Sun's shadow)
+    S.draw_solar_wing(c, 120, 937, 60, 130, True)
+    S.draw_solar_wing(c, 330, 937, 60, 130, True)
+    S.draw_truss(c, -300, 600, 952, h=30, rgb=GREY2)
+    draw_tether(c, (-40, 946), (x - 4, y - 150 * s), 0.5, T)
+    ch0 = P.get("chest_at", 99)
+    up = ramp(lt, ch0, ch0 + 1.8, "sine")
+    arm_r = (lerp(8.0, 22.0, up) + settle(lt, ch0 + 1.8, 2.5, 0.7, 3), lerp(10.0, -128.0, up))
+    look = -3 + 2 * wander(lt, 73, 0.3) + 3 * ramp(lt, ch0 + 0.4, ch0 + 2.4)
+    P_.draw_suit_back(c, x, y, s, {"helmet": True, "breath": 2.5 * breath(lt, 3.8), "sway": 2 * wander(lt, 74, 0.2),
+                                   "arm_l": (24.0 + 2 * wander(lt, 75, 0.3), 14.0), "arm_r": arm_r, "head": look},
+                      look=P_.Look(dim=0.38))
+
+
+@scene("pocket_earth")
+def sc_pocket_earth(c, lt, P):
+    """Scene 7 close-up: his glove resting on the chest pocket, the suit lit softly by the Earth below."""
+    size, cx, cy = 700, 960, 560
+    by = 3 * breath(lt, 3.8)
+    press = 0.25 + 0.15 * ramp(lt, 1.0, 3.5, "sine") + 0.05 * breath(lt, 3.8)
+    P_.draw_pocket_closeup(c, cx, cy + by, size, "glove", press=press, hand_dx=4 * wander(lt, 81, 0.3),
+                           hand_dy=-10 + 3 * wander(lt, 82, 0.3))
+    from .palette import ATMOS
+    # out here there is no room light: deep shadow all round, one soft pool of earthlight on the glove
+    pool_light(c, (cx + 40, cy + 140), fill_rgb=ATMOS, fill_at=(cx + 160, cy + 520), fill_a=0.16)
+
+
+def _asteroid_into(c, ecx, ecy, er, ar, tc, lt, normal, speed, rot0=10.0):
+    """The asteroid at constant speed toward the Earth; after contact it sinks in (clipped to
+    outside the planet) and is gone in under a second."""
+    nx, ny = normal
+    L = math.hypot(nx, ny)
+    nx, ny = nx / L, ny / L
+    cx0, cy0 = ecx + nx * (er + ar * 0.92), ecy + ny * (er + ar * 0.92)
+    dt = lt - tc
+    if dt < 0:
+        cx, cy = cx0 + nx * speed * -dt, cy0 + ny * speed * -dt
+    else:
+        # ploughing in: it slows as it buries itself
+        d = speed * 0.45 * (1 - math.exp(-dt * 2.2))
+        cx, cy = cx0 - nx * d, cy0 - ny * d
+    a = 1 - ramp(dt, 0.25, 1.0, "sine")
+    if a <= 0:
+        return
+    c.save()
+    if dt > 0:
+        disc = skia.Path()
+        disc.addCircle(ecx, ecy, er * 0.985)
+        c.clipPath(disc, skia.ClipOp.kDifference, True)
+    S.draw_asteroid(c, cx, cy, ar, rot=rot0 + 4 * (lt - tc), a=a)
+    c.restore()
+
+
+def _flash(c, x, y, r, dt):
+    """The silent impact: a hot white-orange bloom that swells and cools to red."""
+    if dt < 0:
+        return
+    from .palette import FIRE, FIRE_HOT
+    k = ramp(dt, 0.0, 0.35, "out") * (1 - ramp(dt, 1.0, 5.0, "sine"))
+    rr = r * (0.5 + 0.9 * ease(clamp(dt / 2.5), "out"))
+    c.drawCircle(x, y, rr, R.radial_gradient((x, y), rr, [(0, FIRE_HOT, 0.95 * k), (0.3, FIRE, 0.6 * k),
+                                                           (0.7, RED, 0.22 * k), (1, RED, 0)]))
+
+
+@scene("impact")
+def sc_impact(c, lt, P):
+    """Scene 9: the silent impact, closer on the Earth. contact = local time of first touch."""
+    T = lt + P.get("T0", 0.0)
+    tc = P.get("contact", 1.0)
+    space_bg(c)
+    S.draw_moon(c, 300, 180, 30)
+    ecx, ecy, er = 1120, 560, 380
+    rot = earth_rot(T)
+    dt = lt - tc
+    ix, iy = IMPACT_MED
+    if dt < 0:
+        S.draw_earth(c, ecx, ecy, er, rot=rot)
+    else:
+        S.draw_earth_breaking(c, ecx, ecy, er, rot, dt, impact=IMPACT_MED)
+    _asteroid_into(c, ecx, ecy, er, er * 0.79, tc, lt, IMPACT_MED, P.get("speed", 900))
+    _flash(c, ecx + ix * er, ecy + iy * er, er * 0.9, dt)
+
+
+def visor_reflection(t_break, T):
+    def refl(c, rect):
+        l, t, r, b = rect
+        c.drawRect(skia.Rect(l, t, r, b), fill(SPACE))
+        S.stars(c, 200, 200, alpha=0.5, n=40, cam_dx=-100, cam_dy=-100)
+        c.save()
+        c.scale(-1, 1)                                   # a mirror
+        ex, ey, er = 18, 4, 50
+        if t_break < 0:
+            S.draw_earth(c, ex, ey, er, rot=earth_rot(T))
+        else:
+            S.draw_earth_breaking(c, ex, ey, er, earth_rot(T), t_break, impact=IMPACT_MED)
+            _flash(c, ex + IMPACT_MED[0] * er, ey + IMPACT_MED[1] * er, er * 0.9, t_break)
+        c.restore()
+        # the curve of the visor bends the reflection: darken the rim
+        c.drawPath(P_.difference(P_.ellipse(0, -6, 110, 120), P_.ellipse(0, -6, 80, 90)), fill(BLACK, 0.45))
+    return refl
+
+
+@scene("visor")
+def sc_visor(c, lt, P):
+    """Scene 10: the helmet front on; Earth breaking apart in the black visor; his glove pressing
+    harder on the pocket. break_t0 = seconds since impact at the start of the shot."""
+    T = lt + P.get("T0", 0.0)
+    tb = lt + P.get("break_t0", 0.0)
+    space_bg(c, star_a=0.7)
+    br = breath(lt, P.get("breath_period", 1.5))
+    p0, p1 = P.get("press", [1.0, 7.0])
+    press = lerp(0.3, 1.0, ramp(lt, p0, p1, "sine")) + 0.06 * math.sin(lt * 23) * ramp(lt, p0, p1)
+    dx = 6 * wander(lt, 91, 0.25)
+    dy = 4 * br + 5 * wander(lt, 92, 0.25)
+    P_.draw_helmet_front(c, 960 + dx, 380 + dy, 420, reflection=visor_reflection(tb, T), press=press,
+                         breath=3 * br)
+    from .palette import FIRE
+    R.dim_light(c, key=(960, 520), radius=760, dark=0.40, hi=0.10, tint=FIRE,
+                tint_a=0.06 * (1 - ramp(tb, 4, 14)))

@@ -64,6 +64,7 @@ class Shot:
         if cam:
             # [time, zoom, centre_x, centre_y, (ease)]  in stage pixels (1920x1080)
             self.cam = Track([(k[0], {"z": k[1], "x": k[2], "y": k[3]}, k[4] if len(k) > 4 else "sine") for k in cam])
+        self.desat = float(d.get("desat", 0.0))  # 0..1 drains the colour (the ending)
         self.fade_in = float(d.get("fade_in", 0.0))
         self.fade_out = float(d.get("fade_out", 0.0))
 
@@ -153,6 +154,9 @@ class Renderer:
             f = acc * (1.0 / n)
         else:
             f = self.draw(t, s)
+        if s.desat > 0:
+            lum = f @ np.array([0.299, 0.587, 0.114], np.float32)
+            f = f * (1 - s.desat) + lum[..., None] * s.desat
         if self.vig_amt:
             f *= self.vig
         if self.grain:
@@ -294,6 +298,11 @@ def build_audio(cfg, shots, t0, t1, out_path):
             x = gen_alarm(max(2.0, (end or start + 10) - start + 1))
         if x is None:
             continue
+        sp = float(ev.get("speed", 1.0))
+        if sp != 1.0 and len(x) > 1:
+            # play faster (and a touch higher): simple resample, e.g. quicker breathing
+            src = np.arange(0, len(x) - 1, sp)
+            x = np.stack([np.interp(src, np.arange(len(x)), x[:, ch]) for ch in range(2)], 1).astype(np.float32)
         n = int(((end - start) if end else len(x) / SR) * SR)
         y = fit(x, n, ev.get("loop", False))
         if ev.get("muffle"):

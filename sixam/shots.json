@@ -499,6 +499,334 @@
     ]
    },
    "notes": "The outer door opens onto black."
+  },
+  {
+   "id": "06a",
+   "scene": "ext_wide",
+   "duration": 12.5,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     12.5,
+     1.035,
+     930,
+     545
+    ]
+   ],
+   "params": {
+    "T0": 0,
+    "climb": true,
+    "from_x": 250,
+    "to_x": 726,
+    "glide": [
+     0,
+     11.8
+    ],
+    "stroke": 2.0,
+    "panel": 0.0
+   },
+   "notes": "Wide: truss, Sun, Moon, huge Earth. He moves hand over hand along the beam, tethered."
+  },
+  {
+   "id": "06b",
+   "scene": "ext_wide",
+   "duration": 9.5,
+   "camera": [
+    [
+     0,
+     2.7,
+     774.0,
+     598
+    ],
+    [
+     9.5,
+     2.85,
+     784.0,
+     600
+    ]
+   ],
+   "params": {
+    "T0": 12.5,
+    "from_x": 726,
+    "to_x": 726,
+    "work": [
+     1.4,
+     7.2
+    ],
+    "panel_fix": [
+     6.0,
+     6.8
+    ]
+   },
+   "notes": "Closer: he works on the panel; its light goes from red to green."
+  },
+  {
+   "id": "07a",
+   "scene": "look_earth",
+   "duration": 9.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     9.0,
+     1.1,
+     900,
+     590
+    ]
+   ],
+   "params": {
+    "T0": 22.0,
+    "chest_at": 4.2
+   },
+   "notes": "From behind, tiny, he looks at Earth; his hand goes to his chest."
+  },
+  {
+   "id": "07b",
+   "scene": "pocket_earth",
+   "duration": 6.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     6,
+     1.05,
+     960,
+     550
+    ]
+   ],
+   "params": {
+    "T0": 31.0
+   },
+   "notes": "Close-up: the glove resting on the pocket."
+  },
+  {
+   "id": "08a",
+   "scene": "ext_wide",
+   "duration": 5.9,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     5.9,
+     1.03,
+     940,
+     545
+    ]
+   ],
+   "blur": {
+    "samples": 6,
+    "shutter": 0.5,
+    "from": 2.0,
+    "to": 5.9
+   },
+   "params": {
+    "T0": 37.0,
+    "from_x": 726,
+    "to_x": 726,
+    "panel": 1.0,
+    "chest": 1.0,
+    "look": -6,
+    "asteroid": [
+     2.3,
+     5.6
+    ],
+    "rigid_at": 3.0
+   },
+   "notes": "Same wide: the asteroid slides in fast from the left; he goes rigid."
+  },
+  {
+   "id": "09a",
+   "scene": "impact",
+   "duration": 11.0,
+   "camera": [
+    [
+     0,
+     1.1,
+     1040,
+     560
+    ],
+    [
+     1.5,
+     1.08,
+     1050,
+     560
+    ],
+    [
+     11.0,
+     0.95,
+     1020,
+     545
+    ]
+   ],
+   "blur": {
+    "samples": 6,
+    "shutter": 0.5,
+    "from": 0,
+    "to": 12
+   },
+   "params": {
+    "T0": 42.9,
+    "contact": 0.9,
+    "speed": 900
+   },
+   "notes": "The silent impact: fire, the crust cracks, pieces drift."
+  },
+  {
+   "id": "10a",
+   "scene": "visor",
+   "duration": 10.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     520
+    ],
+    [
+     10,
+     1.06,
+     960,
+     500
+    ]
+   ],
+   "params": {
+    "T0": 53.9,
+    "break_t0": 4.0,
+    "press": [
+     1.0,
+     7.5
+    ],
+    "breath_period": 1.4
+   },
+   "notes": "Helmet front on: Earth breaking in the visor; his hand presses harder. Hard cut to black."
+  },
+  {
+   "id": "11a",
+   "scene": "black",
+   "duration": 5.0,
+   "desat": 1.0,
+   "params": {},
+   "notes": "Black. Silence. Then the alarm."
+  },
+  {
+   "id": "12a",
+   "scene": "wake",
+   "duration": 15.0,
+   "desat": 0.8,
+   "camera": [
+    [
+     0,
+     4.0,
+     990,
+     562
+    ],
+    [
+     4.0,
+     4.0,
+     990,
+     562
+    ],
+    [
+     11.5,
+     1.0,
+     960,
+     540
+    ],
+    [
+     15,
+     1.02,
+     960,
+     536
+    ]
+   ],
+   "params": {
+    "alarm_start": -2.2,
+    "bare": true,
+    "dull": true,
+    "sleeper": false
+   },
+   "notes": "Same close-up and pull-back as scene 1. Nobody switches it off. The wall is bare: pin marks."
+  },
+  {
+   "id": "13a",
+   "scene": "desk",
+   "duration": 13.0,
+   "desat": 0.8,
+   "params": {
+    "dead": true,
+    "day": 27,
+    "t0": 0
+   },
+   "notes": "Same desk shot as scene 2: the skeleton, dust. The alarm, muffled, from the next room."
+  },
+  {
+   "id": "13b",
+   "scene": "pocket_bone",
+   "duration": 7.0,
+   "desat": 0.8,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     560
+    ],
+    [
+     7,
+     1.06,
+     960,
+     575
+    ]
+   ],
+   "params": {
+    "corner": 0.6
+   },
+   "notes": "The bony hand on the pocket, the drawing's corner."
+  },
+  {
+   "id": "14a",
+   "scene": "drift",
+   "duration": 20.0,
+   "desat": 1.0,
+   "fade_out": 3.0,
+   "camera": [
+    [
+     0,
+     1.0,
+     960,
+     540
+    ],
+    [
+     20.0,
+     0.94,
+     980,
+     545
+    ]
+   ],
+   "params": {
+    "drift": [
+     0.0,
+     15.0
+    ]
+   },
+   "notes": "The station drifts out of frame. A rubble ring where Earth was. Empty space. Silence."
   }
  ],
  "sounds": [
@@ -626,20 +954,56 @@
    "gain_db": -8
   },
   {
-   "file": "breathing.wav",
-   "shot": "04e",
-   "at": 4.5,
-   "until_shot": "05c",
-   "until": 8,
-   "loop": true,
-   "gain_db": -10,
-   "fade_in": 1
-  },
-  {
    "file": "sfx/airlock.wav",
    "shot": "05c",
    "at": 2.0,
    "gain_db": -6
+  },
+  {
+   "file": "breathing.wav",
+   "shot": "04e",
+   "at": 4.5,
+   "until_shot": "08a",
+   "until": 3.2,
+   "loop": true,
+   "gain_db": -10,
+   "fade_in": 1,
+   "fade_out": 0.4
+  },
+  {
+   "file": "breathing.wav",
+   "shot": "08a",
+   "at": 3.0,
+   "until_shot": "10a",
+   "until": 10.0,
+   "loop": true,
+   "speed": 1.6,
+   "gain_db": -8,
+   "fade_in": 0.3,
+   "note": "faster breathing from the moment he sees the asteroid; stops dead at the cut to black"
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "11a",
+   "at": 2.8,
+   "until_shot": "12a",
+   "until": 15.0,
+   "loop": true,
+   "gain_db": -2,
+   "note": "the alarm again; nobody switches it off"
+  },
+  {
+   "file": "sfx/alarm.wav",
+   "generate": "alarm",
+   "shot": "13a",
+   "at": 0.0,
+   "until_shot": "13b",
+   "until": 7.0,
+   "loop": true,
+   "gain_db": -9,
+   "muffle": 700,
+   "note": "muffled, from the next room; stops dead at the cut to space"
   }
  ]
 }
